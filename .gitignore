@@ -7,3 +7,4 @@ __pycache__/
 logs/*.log
 backups/
 venv/
+static/pwa/icon_source.png

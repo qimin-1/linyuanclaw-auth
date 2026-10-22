@@ -219,6 +219,18 @@ linyuanclaw-auth/
 
 ---
 
+## 图标
+
+仓库不带品牌图标。`static/pwa/` 下的三张图标是中性占位图（蓝色圆角方块 + 空心框），
+保证 PWA manifest 能正常加载。
+
+换成自己的图标：把 512x512 以上的正方形 PNG 命名为 `icon_source.png`
+放进 `static/pwa/`，然后运行：
+
+```bash
+python3 static/pwa/generate_pwa_icons.py
+```
+
 ## 商标
 
 「Lin渊Claw」名称与图标为作者所有，**不在 AGPL-3.0 的授权范围内**。
