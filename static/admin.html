@@ -1,0 +1,2688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lin渊Claw 管理后台</title>
+<link rel="manifest" href="/admin/manifest.json">
+<link rel="apple-touch-icon" href="/admin/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/admin/pwa-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/admin/pwa-512.png">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LinClaw管理">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --primary:#3b82f6;--primary-dark:#2563eb;--primary-light:#dbeafe;
+  --success:#22c55e;--warning:#f59e0b;--danger:#ef4444;
+  --bg:#f1f5f9;--card:#fff;--text:#1e293b;--text2:#64748b;--border:#e2e8f0;
+  --radius:12px;--shadow:0 1px 3px rgba(0,0,0,.1);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* 登录页 */
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);}
+.login-card{background:#fff;border-radius:16px;padding:40px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.15);}
+.login-card h1{text-align:center;font-size:24px;margin-bottom:8px;}
+.login-card p{text-align:center;color:var(--text2);margin-bottom:30px;font-size:14px;}
+.form-group{margin-bottom:18px;}
+.form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text2);}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:15px;transition:.2s;outline:none;}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light);}
+.form-group textarea{min-height:60px;resize:vertical;}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 24px;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;transition:.2s;text-decoration:none;gap:6px;}
+.btn-primary{background:var(--primary);color:#fff;width:100%;}.btn-primary:hover{background:var(--primary-dark);}
+.btn-sm{padding:6px 14px;font-size:13px;border-radius:6px;}
+.btn-success{background:var(--success);color:#fff;}.btn-success:hover{opacity:.9;}
+.btn-danger{background:var(--danger);color:#fff;}.btn-danger:hover{opacity:.9;}
+.btn-warning{background:var(--warning);color:#fff;}.btn-warning:hover{opacity:.9;}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}.btn-outline:hover{background:var(--bg);}
+.error-msg{color:var(--danger);font-size:13px;text-align:center;margin-top:12px;display:none;}
+
+/* 主布局 */
+.app{display:none;}
+.header{background:#fff;padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.header h1{font-size:17px;}
+.header-right{display:flex;align-items:center;gap:12px;}
+.header-right .btn{font-size:13px;padding:6px 12px;}
+
+/* 导航标签 */
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--border);padding:0 16px;overflow-x:auto;gap:0;}
+.tabs button{padding:12px 16px;border:none;background:none;font-size:14px;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;font-weight:500;}
+.tabs button.active{color:var(--primary);border-bottom-color:var(--primary);}
+
+/* 内容区 */
+.content{padding:16px;max-width:1200px;margin:0 auto;}
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+
+/* 统计卡片 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);}
+.stat-card .label{font-size:12px;color:var(--text2);margin-bottom:4px;}
+.stat-card .value{font-size:24px;font-weight:700;}
+.stat-card .value.blue{color:var(--primary);}.stat-card .value.green{color:var(--success);}
+.stat-card .value.red{color:var(--danger);}.stat-card .value.yellow{color:var(--warning);}
+.stat-card .value.purple{color:#8b5cf6;}
+
+/* 表格 */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;}
+.card-header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px;}
+.card-header h2{font-size:16px;}
+.card-header .search{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;width:200px;outline:none;}
+.card-header .search:focus{border-color:var(--primary);}
+.filter-bar{padding:10px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:#f8fafc;}
+.filter-bar input,.filter-bar select{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;outline:none;}
+.filter-bar input:focus,.filter-bar select:focus{border-color:var(--primary);}
+.btn-filter{padding:6px 12px;font-size:12px;border-radius:6px;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text);}
+.btn-filter:hover{background:var(--primary);color:#fff;border-color:var(--primary);}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{background:#f8fafc;padding:10px 12px;text-align:left;font-weight:600;color:var(--text2);font-size:12px;}
+td{padding:10px 12px;border-bottom:1px solid var(--border);}
+tr:hover td{background:#f8fafc;}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:500;white-space:nowrap;max-width:none;}
+.badge-green{background:#dcfce7;color:#166534;}.badge-red{background:#fef2f2;color:#991b1b;}
+.badge-gray{background:#f1f5f9;color:#475569;}.badge-blue{background:#dbeafe;color:#1e40af;}
+.badge-yellow{background:#fef9c3;color:#854d0e;}.badge-purple{background:#f3e8ff;color:#6b21a8;}
+
+/* 操作按钮组 */
+.actions{display:flex;gap:6px;flex-wrap:wrap;}
+
+/* 分页 */
+.pagination{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;}
+.pagination button{padding:6px 12px;border:1px solid var(--border);background:#fff;border-radius:6px;cursor:pointer;font-size:13px;}
+.pagination button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.pagination button:disabled{opacity:.4;cursor:not-allowed;}
+
+/* 弹窗 */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+.modal h3{font-size:18px;margin-bottom:16px;}
+.modal .form-group{margin-bottom:14px;}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+
+/* 激活码生成结果 */
+.code-result{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:12px;max-height:200px;overflow-y:auto;font-family:'Courier New',monospace;font-size:14px;line-height:1.8;word-break:break-all;}
+.code-result .code-item{padding:2px 0;cursor:pointer;transition:.15s;border-radius:4px;padding:2px 6px;}
+.code-result .code-item:hover{background:var(--primary-light);}
+
+/* 配置页面 */
+.config-section{background:#fff;border-radius:var(--radius);padding:16px;margin-bottom:16px;box-shadow:var(--shadow);}
+.config-section h3{font-size:15px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+
+/* Toast */
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);padding:10px 24px;border-radius:8px;color:#fff;font-size:14px;z-index:999;opacity:0;transition:.3s;pointer-events:none;}
+.toast.show{opacity:1;}
+.toast.success{background:var(--success);}.toast.error{background:var(--danger);}.toast.info{background:var(--primary);}
+
+/* 空状态 */
+.empty{text-align:center;padding:40px;color:var(--text2);font-size:14px;}
+
+/* 响应式 */
+@media(max-width:768px){
+  .content{padding:10px;}
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .stat-card .value{font-size:20px;}
+  .card-header{flex-direction:column;align-items:flex-start;}
+  .card-header .search{width:100%;}
+  table{font-size:12px;}
+  th,td{padding:8px 6px;}
+  .modal{max-width:95vw;}
+  .hide-mobile{display:none;}
+  .tabs button{padding:10px 12px;font-size:13px;}
+}
+</style>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' })
+      .then(function (reg) { console.log('PWA SW registered, scope=' + reg.scope); })
+      .catch(function (e) { console.warn('PWA SW registration failed', e); });
+  });
+}
+</script>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 登录页 -->
+<div class="login-wrap" id="loginPage">
+  <div class="login-card">
+    <h1>🔧 Lin渊Claw 管理后台</h1>
+    <p>授权管理系统 v2.0</p>
+    <div class="form-group">
+      <label>管理员账号</label>
+      <input type="text" id="loginUser" placeholder="请输入账号" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="loginPass" placeholder="请输入密码" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()">登 录</button>
+    <div class="error-msg" id="loginError"></div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div class="app" id="appPage">
+  <div class="header">
+    <h1>🔧 Lin渊Claw 管理后台</h1>
+    <div class="header-right">
+      <button class="btn btn-outline btn-sm" onclick="changePasswordModal()">修改密码</button>
+      <button class="btn btn-danger btn-sm" onclick="doLogout()">退出</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="active" onclick="switchTab('overview',this)">📊 概览</button>
+    <button onclick="switchTab('codes',this)">🔑 激活码</button>
+    <button onclick="switchTab('activations',this)">📋 激活记录</button>
+    <button onclick="switchTab('users',this)">👥 用户</button>
+    <button onclick="switchTab('plans',this)">⚙️ 规格</button>
+    <button onclick="switchTab('announce',this)">📢 公告</button>
+    <button onclick="switchTab('versions',this)">🔄 版本</button>
+    <button onclick="switchTab('settings',this)">⚙️ 设置</button>
+    <button onclick="switchTab('logs',this)">📝 日志</button>
+    <button onclick="switchTab('security',this)">🛡️ 安全策略</button>
+    <button onclick="switchTab('blacklist',this)">🚫 黑名单</button>
+    <button onclick="switchTab('anomaly',this)">⚠️ 异常检测</button>
+    <button onclick="switchTab('frequency',this)">📊 操作频率</button>
+    <button onclick="switchTab('resetpwd',this)">🔑 密码重置</button>
+
+    <button onclick="switchTab('accreq',this)">📋 超限申请</button>
+  </div>
+
+  <div class="content">
+    <!-- 概览 -->
+    <div class="tab-panel active" id="tab-overview">
+      <div class="stats" id="statsCards"></div>
+      <!-- 7日趋势图 -->
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header"><h2>📈 近7天趋势</h2></div>
+        <div style="padding:12px 16px;display:flex;align-items:flex-end;gap:8px;height:120px;" id="trendChart"></div>
+        <div style="display:flex;gap:16px;padding:0 16px 12px;font-size:12px;color:var(--text2);">
+          <span>📅 日期</span>
+          <span style="margin-left:auto;">🔵 新用户　🟢 激活数</span>
+        </div>
+      </div>
+      <!-- 维护模式快捷开关 -->
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <h2>🔧 维护模式</h2>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="maintenanceToggle" onchange="toggleMaintenance()" style="width:18px;height:18px;">
+            <span id="maintenanceLabel" style="font-size:13px;font-weight:600;">关闭</span>
+          </label>
+        </div>
+        <div style="padding:10px 16px;">
+          <input id="maintenanceMsg" placeholder="维护提示信息（如：系统升级中，预计10分钟恢复...）" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>最近操作</h2></div>
+        <table><thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>对象</th><th class="hide-mobile">详情</th></tr></thead>
+        <tbody id="recentLogs"></tbody></table>
+      </div>
+    </div>
+
+    <!-- 激活码管理 -->
+    <div class="tab-panel" id="tab-codes">
+      <div class="card">
+        <div class="card-header">
+          <h2>激活码管理</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input class="search" placeholder="搜索激活码/手机号/备注..." id="codeSearch" oninput="searchCodes()">
+            <button class="btn btn-sm" style="background:var(--success);color:#fff;border-color:var(--success);" onclick="openGenerateModal()">➕ 批量生成(时长型)</button>
+            <button class="btn btn-sm" style="background:#6366f1;color:#fff;" onclick="openAccountCodeModal()">➕ 生成账号型(9位)</button>
+            <button class="btn btn-filter" onclick="exportCodesCSV()">📥 导出CSV</button>
+            <button class="btn btn-danger btn-sm" onclick="clearUnusedCodes()">🗑️ 清空未使用</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <select id="codeFilterStatus" onchange="loadCodes(1)">
+            <option value="">全部状态</option>
+            <option value="unused">未使用</option>
+            <option value="used">已使用</option>
+            <option value="disabled">已作废</option>
+          </select>
+          <select id="codeFilterSource" onchange="loadCodes(1)">
+            <option value="">全部来源</option>
+            <option value="admin">管理员生成</option>
+            <option value="system">客户端自动注册</option>
+          </select>
+          <input type="text" id="codeFilterBatch" placeholder="批次号" style="width:150px" oninput="searchCodesDebounced()">
+          <button class="btn btn-filter" onclick="resetCodeFilter()">重置</button>
+        </div>
+        <div style="padding:10px 16px;display:flex;align-items:center;gap:8px;background:#fffbeb;border-bottom:1px solid var(--border);" id="batchBar">
+          <span id="batchCount" style="font-size:13px;color:var(--text2);">已选 <strong>0</strong> 个</span>
+          <button class="btn btn-warning btn-sm" onclick="batchDisable()">⛔ 批量作废</button>
+          <button class="btn btn-danger btn-sm" onclick="batchDelete()">🗑️ 批量删除</button>
+          <button class="btn btn-outline btn-sm" onclick="clearSelection()">取消选择</button>
+        </div>
+        <table>
+          <thead><tr><th><input type="checkbox" id="checkAll" onchange="toggleCheckAll()"></th><th>激活码</th><th>类型</th><th>天数</th><th>状态</th><th>等级</th><th>来源</th><th>使用者</th><th>批次号</th><th class="hide-mobile">创建时间</th><th>操作</th></tr></thead>
+          <tbody id="codeTable"></tbody>
+        </table>
+        <div class="pagination" id="codePagination"></div>
+      </div>
+    </div>
+
+    <!-- 激活记录 -->
+    <div class="tab-panel" id="tab-activations">
+      <div class="card">
+        <div class="card-header"><h2>激活记录</h2><div style="display:flex;gap:8px;"><button class="btn btn-filter" onclick="exportActivationsCSV()">📥 导出CSV</button><button class="btn btn-danger btn-sm" onclick="clearActivations()">🗑️ 清空记录</button></div></div>
+        <div class="filter-bar">
+          <input type="text" id="activationFilterPhone" placeholder="手机号" style="width:130px">
+          <input type="date" id="activationFilterStart" style="width:130px">
+          <input type="date" id="activationFilterEnd" style="width:130px">
+          <button class="btn btn-filter" onclick="loadActivations(1)">🔍 搜索</button>
+          <button class="btn btn-filter" onclick="resetActivationFilter()">重置</button>
+        </div>
+        <table>
+          <thead><tr><th>时间</th><th>用户</th><th>手机号</th><th>激活码</th><th>天数</th><th class="hide-mobile">新到期时间</th></tr></thead>
+          <tbody id="activationTable"></tbody>
+        </table>
+        <div class="pagination" id="activationPagination"></div>
+      </div>
+    </div>
+
+    <!-- 用户管理 -->
+    <div class="tab-panel" id="tab-users">
+      <div class="card">
+        <div class="card-header">
+          <h2>用户列表</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input class="search" placeholder="搜索手机号/昵称..." id="userSearch" oninput="searchUsers()">
+            <button class="btn btn-filter" id="btnUserViewList" onclick="switchUserView('list')">📋 列表</button>
+            <button class="btn btn-filter" id="btnUserViewGroup" onclick="switchUserView('group')" style="background:#6366f1;color:#fff;">🔗 分组</button>
+            <button class="btn btn-filter" onclick="exportUsersCSV()">📥 导出CSV</button>
+          </div>
+        </div>
+        <!-- 分组视图容器 -->
+        <div id="userGroupView" style="display:none;">
+          <div class="stats" id="groupStats"></div>
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <button class="btn btn-filter active" id="grpTabFp" onclick="switchGroupTab('fp')">💻 登录指纹</button>
+            <button class="btn btn-filter" id="grpTabRegFp" onclick="switchGroupTab('regfp')">📝 注册指纹</button>
+            <button class="btn btn-filter" id="grpTabIp" onclick="switchGroupTab('ip')">🌐 登录IP</button>
+          </div>
+          <div id="groupContent"></div>
+        </div>
+        <!-- 列表视图（默认） -->
+        <table id="userListView">
+          <thead><tr><th>ID</th><th>手机号</th><th>昵称</th><th>邀请码</th><th>状态</th><th>在线</th><th>等级</th><th style="cursor:pointer;user-select:none;" onclick="toggleUserSort()" id="thExpire" title="点击排序到期时间">到期时间 <span id="sortArrow">⇅</span></th><th class="hide-mobile">最后登录</th><th>操作</th></tr></thead>
+          <tbody id="userTable"></tbody>
+        </table>
+        <div class="pagination" id="userPagination"></div>
+      </div>
+    </div>
+
+    <!-- 规格配置 -->
+    <div class="tab-panel" id="tab-plans">
+      <div class="card">
+        <div class="card-header">
+          <h2>⚙️ 规格配置</h2>
+          <button class="btn btn-sm" style="background:var(--success);color:#fff;border-color:var(--success);" onclick="openPlanModal()">➕ 添加</button>
+        </div>
+        <table>
+          <thead><tr><th>名称</th><th>天数</th><th>额度</th><th>状态</th><th>排序</th><th>操作</th></tr></thead>
+          <tbody id="planTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 公告管理 -->
+    <div class="tab-panel" id="tab-announce">
+      <div class="card">
+        <div class="card-header">
+          <h2>📢 公告管理</h2>
+          <button class="btn btn-sm" style="background:var(--success);color:#fff;border-color:var(--success);" onclick="openAnnounceModal()">➕ 发布公告</button>
+        </div>
+        <table>
+          <thead><tr><th>标题</th><th>类型</th><th>状态</th><th>优先级</th><th class="hide-mobile">创建时间</th><th>操作</th></tr></thead>
+          <tbody id="announceTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 版本管理 -->
+    <div class="tab-panel" id="tab-versions">
+      <div class="card">
+        <div class="card-header">
+          <h2>🔄 软件版本管理</h2>
+          <button class="btn btn-sm" style="background:var(--success);color:#fff;border-color:var(--success);" onclick="openVersionModal()">➕ 发布版本</button>
+        </div>
+        <table>
+          <thead><tr><th>版本号</th><th>强制更新</th><th>最低兼容</th><th>状态</th><th class="hide-mobile">创建时间</th><th>操作</th></tr></thead>
+          <tbody id="versionTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 设置 -->
+    <div class="tab-panel" id="tab-settings">
+      <div class="config-section">
+        <h3>⚙️ 系统配置</h3>
+        <div class="form-group"><label>网站名称</label><input id="cfg_site_name"></div>
+        <div class="form-group"><label>试用天数（新用户注册赠送）</label><input id="cfg_trial_days" type="number" min="0" max="30"></div>
+        <div class="form-group"><label>联系方式（展示给用户）</label><textarea id="cfg_contact_info" rows="2"></textarea></div>
+        <button class="btn btn-primary btn-sm" onclick="saveConfig('site_name');saveConfig('trial_days');saveConfig('contact_info')">保存系统配置</button>
+      </div>
+      <div class="config-section">
+        <h3>🔧 维护模式</h3>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">开启后，用户将无法登录和使用服务，可在概览页快速切换。</p>
+        <div class="form-group">
+          <label>维护提示信息</label>
+          <textarea id="cfg_maintenance_message" rows="2" placeholder="如：系统升级中，预计30分钟恢复..."></textarea>
+        </div>
+      </div>
+      <!-- 通知配置 -->
+      <div class="config-section" style="margin-top:24px;">
+        <h3>🔔 消息通知</h3>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">配置后，关键事件会通过企业微信群机器人推送到你的手机。</p>
+        <div class="form-group">
+          <label>启用通知</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="notifyEnabled" onchange="notifyEnabledChanged()">
+            <span style="font-size:13px;">开启后，下方已勾选的事件会触发推送</span>
+          </label>
+        </div>
+        <div class="form-group">
+          <label>推送渠道</label>
+          <select id="notifyChannel" style="max-width:200px;">
+            <option value="wecom">企业微信群机器人</option>
+            <option value="dingtalk">钉钉群机器人</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Webhook URL</label>
+          <input id="notifyWebhookUrl" placeholder="粘贴群机器人的 Webhook 地址...">
+          <p style="font-size:11px;color:var(--text2);margin-top:4px;">企业微信：群设置 → 群机器人 → 添加 → 复制 Webhook 地址</p>
+        </div>
+        <div class="form-group">
+          <label>通知事件（勾选需要推送的事件）</label>
+          <div id="notifyEventList" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn btn-primary btn-sm" onclick="saveNotifyConfig()">💾 保存通知配置</button>
+          <button class="btn btn-outline btn-sm" onclick="testNotify()">📤 发送测试通知</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 日志 -->
+    <div class="tab-panel" id="tab-logs">
+      <div class="card">
+        <div class="card-header"><h2>操作日志</h2><button class="btn btn-danger btn-sm" onclick="clearLogs()">🗑️ 清空日志</button></div>
+        <div class="filter-bar">
+          <select id="logFilterAction" style="width:120px">
+            <option value="">全部操作</option>
+            <option value="注册">注册</option>
+            <option value="激活码激活">激活码激活</option>
+            <option value="生成激活码">生成激活码</option>
+            <option value="作废激活码">作废激活码</option>
+            <option value="删除激活码">删除激活码</option>
+            <option value="编辑用户">编辑用户</option>
+            <option value="删除用户">删除用户</option>
+            <option value="重置密码">重置密码</option>
+            <option value="修改配置">修改配置</option>
+            <option value="发送验证码">发送验证码</option>
+            <option value="邀请奖励">邀请奖励</option>
+            <option value="登录锁定">登录锁定</option>
+            <option value="强制下线">强制下线</option>
+            <option value="添加黑名单">添加黑名单</option>
+            <option value="删除黑名单">删除黑名单</option>
+            <option value="更新安全策略">更新安全策略</option>
+          </select>
+          <input type="text" id="logFilterOperator" placeholder="操作人" style="width:120px">
+          <input type="date" id="logFilterStart" style="width:130px">
+          <input type="date" id="logFilterEnd" style="width:130px">
+          <button class="btn btn-filter" onclick="loadLogs(1)">🔍 搜索</button>
+          <button class="btn btn-filter" onclick="resetLogFilter()">重置</button>
+        </div>
+        <table>
+          <thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>对象</th><th class="hide-mobile">详情</th><th class="hide-mobile">IP</th></tr></thead>
+          <tbody id="logTable"></tbody>
+        </table>
+        <div class="pagination" id="logPagination"></div>
+      </div>
+    </div>
+
+    <!-- 安全策略 -->
+    <div class="tab-panel" id="tab-security">
+      <div class="config-section">
+        <h3>🛡️ 安全策略配置</h3>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">调整后立即生效，无需重启服务。</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+          <div class="form-group"><label>同设备最大注册数</label><input id="sc_max_accounts_per_device" type="number" min="1" max="100"><p style="font-size:12px;color:var(--text2);margin-top:4px;">同一台设备最多允许注册的账号数量</p></div>
+          <div class="form-group"><label>登录失败锁定次数</label><input id="sc_login_fail_max" type="number" min="1" max="100"><p style="font-size:12px;color:var(--text2);margin-top:4px;">连续登录失败达到此次数后锁定账号</p></div>
+          <div class="form-group"><label>锁定时长（分钟）</label><input id="sc_login_lock_minutes" type="number" min="1" max="1440"><p style="font-size:12px;color:var(--text2);margin-top:4px;">账号被锁定后的自动解锁时间</p></div>
+          <div class="form-group"><label>心跳间隔（分钟）</label><input id="sc_heartbeat_interval" type="number" min="1" max="1440" value="480"><p style="font-size:12px;color:var(--text2);margin-top:4px;">客户端上报心跳的间隔（建议≥60分钟）</p></div>
+          <div class="form-group"><label>心跳超时（分钟）</label><input id="sc_heartbeat_timeout" type="number" min="1" max="2880" value="600"><p style="font-size:12px;color:var(--text2);margin-top:4px;">超过此时间未收到心跳视为离线（需大于间隔）</p></div>
+          <div class="form-group"><label>登录频率限制（次/分钟）</label><input id="sc_rate_limit_login" type="number" min="1" max="100"><p style="font-size:12px;color:var(--text2);margin-top:4px;">同一IP每分钟最大登录请求数</p></div>
+          <div class="form-group"><label>注册频率限制（次/分钟）</label><input id="sc_rate_limit_register" type="number" min="1" max="50"><p style="font-size:12px;color:var(--text2);margin-top:4px;">同一IP每分钟最大注册请求数</p></div>
+          <div class="form-group"><label>邀请奖励天数</label><input id="sc_invite_reward_days" type="number" min="0" max="365"><p style="font-size:12px;color:var(--text2);margin-top:4px;">成功邀请一位新用户奖励的天数</p></div>
+          <div class="form-group"><label>自动登录有效期</label><div style="display:flex;gap:8px;"><input id="sc_force_relogin_days" type="number" min="1" max="3650" value="7" style="flex:1;"><select id="sc_force_relogin_unit" style="width:100px;padding:10px;border:1.5px solid var(--border);border-radius:8px;font-size:15px;"><option value="hour">小时</option><option value="day">天</option></select></div><p style="font-size:12px;color:var(--text2);margin-top:4px;">用户手动登录后，超过此时长需重新输密码。仅限同一台电脑，换电脑始终需要重新登录。</p></div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="checkbox" id="sc_require_server_connection" style="width:18px;height:18px;">
+              <span style="font-weight:600;">强制服务器连接</span>
+            </label>
+            <p style="font-size:12px;color:var(--text2);margin-top:4px;">开启后，用户<strong>必须连接服务器</strong>才能使用软件。关闭时，即使服务器不可用，只要本地授权日期未过期，仍可离线使用。</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="saveSecurityConfig()">💾 保存安全策略</button>
+          <button class="btn btn-warning btn-sm" onclick="forceHeartbeatSync()" title="强制所有在线客户端立即进行一次心跳校验，无需等待下一次心跳周期">⚡ 立即触发心跳</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 黑名单 -->
+    <div class="tab-panel" id="tab-blacklist">
+      <div class="card">
+        <div class="card-header">
+          <h2>🚫 黑名单管理</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input class="search" placeholder="搜索IP/设备/手机号..." id="blacklistSearch" oninput="searchBlacklist()">
+            <select id="blacklistFilterType" onchange="loadBlacklist(1)" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;">
+              <option value="">全部类型</option>
+              <option value="ip">IP</option>
+              <option value="device">设备</option>
+              <option value="phone">手机号</option>
+            </select>
+            <button class="btn btn-sm" style="background:var(--danger);color:#fff;" onclick="openBlacklistModal()">➕ 添加黑名单</button>
+            <button class="btn btn-danger btn-sm" onclick="clearBlacklist()" title="清空全部黑名单">🗑️ 全部清空</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>类型</th><th>值</th><th>原因</th><th>过期时间</th><th>添加时间</th><th>操作</th></tr></thead>
+          <tbody id="blacklistTable"></tbody>
+        </table>
+        <div class="pagination" id="blacklistPagination"></div>
+      </div>
+    </div>
+
+    <!-- 异常检测 -->
+    <div class="tab-panel" id="tab-anomaly">
+      <div class="stats" id="anomalyStats"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:16px;">
+        <div class="card">
+          <div class="card-header"><h2>🔴 高频登录失败</h2></div>
+          <table><thead><tr><th>用户ID</th><th>失败次数</th><th>操作</th></tr></thead>
+          <tbody id="anomalyHighFail"></tbody></table>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>🔒 当前锁定用户</h2></div>
+          <table><thead><tr><th>用户ID</th><th>锁定至</th><th>操作</th></tr></thead>
+          <tbody id="anomalyLocked"></tbody></table>
+        </div>
+        <div class="card" style="border-left:3px solid var(--danger);">
+          <div class="card-header"><h2>⛔ 过期但仍在使用</h2></div>
+          <p style="padding:0 16px 8px;font-size:12px;color:var(--text2);">以下用户已过期，但仍在发送心跳请求</p>
+          <table><thead><tr><th>ID</th><th>到期时间</th><th>最后心跳</th><th>操作</th></tr></thead>
+          <tbody id="anomalyExpired"></tbody></table>
+        </div>
+        <div class="card" style="border-left:3px solid var(--primary);">
+          <div class="card-header"><h2>📈 操作频率异常</h2></div>
+          <p style="padding:0 16px 8px;font-size:12px;color:var(--text2);">今日操作次数超过平均值3倍的账号</p>
+          <table><thead><tr><th>账号</th><th>今日操作</th><th>操作</th></tr></thead>
+          <tbody id="anomalyFreq"></tbody></table>
+        </div>
+        <div class="card" style="border-left:3px solid #8b5cf6;">
+          <div class="card-header"><h2>❓ 未知来源访问</h2></div>
+          <p style="padding:0 16px 8px;font-size:12px;color:var(--text2);">非注册用户尝试登录失败的记录</p>
+          <table><thead><tr><th>账号/IP</th><th>操作</th><th>时间</th></tr></thead>
+          <tbody id="anomalyUnknown"></tbody></table>
+        </div>
+        <div class="card" style="border-left:3px solid var(--warning);">
+          <div class="card-header"><h2>🔄 试用滥用嫌疑</h2></div>
+          <p style="padding:0 16px 8px;font-size:12px;color:var(--text2);">同设备注册多个账号且全部已过期</p>
+          <table><thead><tr><th>设备指纹</th><th>注册数</th></tr></thead>
+          <tbody id="anomalyTrialAbuse"></tbody></table>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>📱 多账号设备</h2></div>
+          <table><thead><tr><th>设备指纹</th><th>注册账号数</th></tr></thead>
+          <tbody id="anomalyMultiDevice"></tbody></table>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>💤 心跳超时用户</h2></div>
+          <table><thead><tr><th>用户ID</th><th>最后心跳</th><th>操作</th></tr></thead>
+          <tbody id="anomalyStale"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 操作频率 -->
+    <div class="tab-panel" id="tab-frequency">
+      <div class="card">
+        <div class="card-header">
+          <h2>📊 用户操作频率分析</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input class="search" placeholder="搜索用户ID/昵称..." id="freqSearch" oninput="searchFrequency()">
+            <select id="freqFilter" onchange="loadFrequency(1)" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;">
+              <option value="">全部用户</option>
+              <option value="expired">已过期</option>
+              <option value="disabled">已禁用</option>
+              <option value="active">正常</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="cleanupOrphanLogs()" style="color:#ef4444;border-color:#fecaca;" title="删除已删除用户的残留操作日志">🧹 清理残留日志</button>
+          </div>
+        </div>
+        <p style="padding:10px 16px;font-size:13px;color:var(--text2);border-bottom:1px solid var(--border);background:#f8fafc;">
+          💡 点击表头可按该列排序（升序/降序切换）。数据涵盖所有历史操作，不涉及用户隐私内容。
+        </p>
+        <div style="overflow-x:auto;">
+        <table id="freqTable">
+          <thead><tr>
+            <th style="cursor:pointer;" onclick="sortFrequency('user_id')">ID ↕</th>
+            <th style="cursor:pointer;">昵称</th>
+            <th>状态</th>
+            <th style="cursor:pointer;" onclick="sortFrequency('total_ops')">总操作 ↕</th>
+            <th style="cursor:pointer;" onclick="sortFrequency('today_ops')" title="今日操作次数">今日 ↕</th>
+            <th style="cursor:pointer;" onclick="sortFrequency('week_ops')" title="近7天操作次数">7日 ↕</th>
+            <th style="cursor:pointer;" onclick="sortFrequency('login_count')">登录 ↕</th>
+            <th style="cursor:pointer;" onclick="sortFrequency('login_fail_count')">失败 ↕</th>
+            <th style="cursor:pointer;" onclick="sortFrequency('activation_count')">激活 ↕</th>
+            <th style="cursor:pointer;" onclick="sortFrequency('register_count')">注册 ↕</th>
+            <th style="cursor:pointer;" onclick="sortFrequency('invite_count')">邀请 ↕</th>
+            <th style="cursor:pointer;" onclick="sortFrequency('last_active')">最后活跃 ↕</th>
+            <th>操作</th>
+          </tr></thead>
+          <tbody id="freqTableBody"></tbody>
+        </table>
+        </div>
+        <div class="pagination" id="freqPagination"></div>
+      </div>
+    </div>
+
+    <!-- 密码重置审批 -->
+    <div class="tab-panel" id="tab-resetpwd">
+      <div class="card">
+        <div class="card-header">
+          <h2>🔑 密码重置申请</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input class="search" placeholder="搜索激活码..." id="resetSearch" oninput="loadResetRequests()">
+            <select id="resetFilter" onchange="loadResetRequests()" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;">
+              <option value="">全部状态</option>
+              <option value="pending">待审批</option>
+              <option value="approved">已通过</option>
+              <option value="rejected">已拒绝</option>
+              <option value="used">已使用</option>
+            </select>
+          </div>
+        </div>
+        <p style="padding:10px 16px;font-size:13px;color:var(--text2);border-bottom:1px solid var(--border);background:#f8fafc;">
+          💡 客户端用户通过激活码申请密码重置，管理员在此审批。通过后用户可自行设置新密码。
+        </p>
+        <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>ID</th>
+            <th>激活码</th>
+            <th>状态</th>
+            <th>申请时间</th>
+            <th>审批时间</th>
+            <th>审批备注</th>
+            <th>操作</th>
+          </tr></thead>
+          <tbody id="resetTableBody"></tbody>
+        </table>
+        </div>
+        <div class="pagination" id="resetPagination"></div>
+      </div>
+    </div>
+
+
+
+
+
+    <!-- 超限申请审批 -->
+    <div class="tab-panel" id="tab-accreq">
+      <div class="card">
+        <div class="card-header">
+          <h2>📋 账号超限申请</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="accreqFilter" onchange="loadAccRequests(1)" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;">
+              <option value="">全部状态</option>
+              <option value="pending">待审批</option>
+              <option value="approved">已通过</option>
+              <option value="rejected">已拒绝</option>
+            </select>
+          </div>
+        </div>
+        <p style="padding:10px 16px;font-size:13px;color:var(--text2);border-bottom:1px solid var(--border);background:#f8fafc;">
+          💡 客户端用户注册数达到上限后可申请额外名额。管理员在此审批，通过后自动增加该设备的注册配额。
+        </p>
+        <div style="overflow-x:auto;">
+          <table class="table">
+            <thead><tr><th>ID</th><th>设备指纹</th><th>已注册/上限</th><th>状态</th><th>申请理由</th><th>审批备注</th><th>时间</th><th>操作</th></tr></thead>
+            <tbody id="accreqTableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="accreqPagination"></div>
+      </div>
+    </div>
+<div class="modal-overlay" id="blacklistModal">
+  <div class="modal">
+    <h3>🚫 添加黑名单</h3>
+    <div class="form-group"><label>类型</label>
+      <select id="bl_type">
+        <option value="ip">IP 地址</option>
+        <option value="device">设备指纹</option>
+        <option value="phone">手机号</option>
+      </select>
+    </div>
+    <div class="form-group"><label>值</label><input id="bl_value" placeholder="输入IP地址/设备指纹/手机号"></div>
+    <div class="form-group"><label>原因（选填）</label><input id="bl_reason" placeholder="封禁原因"></div>
+    <div class="form-group"><label>过期时间（留空=永久）</label><input id="bl_expire" type="datetime-local"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('blacklistModal')">取消</button>
+      <button class="btn btn-danger btn-sm" onclick="doAddBlacklist()">确认添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 用户时间线弹窗 -->
+<div class="modal-overlay" id="timelineModal">
+  <div class="modal" style="max-width:600px;">
+    <h3>📋 用户操作时间线</h3>
+    <div id="timelineContent" style="max-height:400px;overflow-y:auto;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('timelineModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 生成激活码弹窗 -->
+<div class="modal-overlay" id="generateModal">
+  <div class="modal">
+    <h3>🔑 批量生成激活码</h3>
+    <div class="form-group"><label>生成数量</label>
+      <select id="gen_count">
+        <option value="1">1 个</option>
+        <option value="5">5 个</option>
+        <option value="10">10 个</option>
+        <option value="20">20 个</option>
+        <option value="35" selected>35 个</option>
+        <option value="50">50 个</option>
+        <option value="100">100 个</option>
+        <option value="custom">自定义</option>
+      </select>
+    </div>
+    <div class="form-group" id="gen_custom_count_wrap" style="display:none;"><label>自定义数量（最多500）</label><input id="gen_custom_count" type="number" min="1" max="500"></div>
+    <div class="form-group"><label>每个码的天数</label>
+      <select id="gen_days">
+        <option value="7">7 天</option>
+        <option value="30" selected>30 天</option>
+        <option value="90">90 天</option>
+        <option value="180">180 天</option>
+        <option value="365">365 天</option>
+        <option value="custom_days">自定义</option>
+      </select>
+    </div>
+    <div class="form-group" id="gen_custom_days_wrap" style="display:none;"><label>自定义天数</label><input id="gen_custom_days" type="number" min="1" max="3650"></div>
+    <div class="form-group"><label>批次备注（选填，如：张三代理）</label><input id="gen_batch_no" placeholder="留空则自动生成批次号"></div>
+    <div class="form-group"><label>功能等级</label>
+      <select id="gen_feature_tier">
+        <option value="basic" selected>普通版</option>
+        <option value="premium">升级版</option>
+      </select>
+    </div>
+    <div class="form-group"><label>激活码备注（选填，如：双十一活动）</label><input id="gen_remark" placeholder="选填"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('generateModal')">取消</button>
+      <button class="btn btn-success btn-sm" onclick="doGenerateCodes()">生成</button>
+    </div>
+    <!-- 生成结果 -->
+    <div id="genResult" style="display:none;margin-top:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong id="genResultTitle"></strong>
+        <button class="btn btn-sm" onclick="copyAllCodes()">📋 复制全部</button>
+      </div>
+      <div class="code-result" id="genResultList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 生成账号型激活码弹窗 -->
+<div class="modal-overlay" id="accountCodeModal">
+  <div class="modal">
+    <h3>🔑 生成账号型激活码（9位数字）</h3>
+    <p style="font-size:13px;color:var(--text2);margin:0 0 12px;">账号型激活码只能用于注册登录，不能激活天数。</p>
+    <div class="form-group"><label>生成数量</label>
+      <select id="acc_count">
+        <option value="1">1 个</option>
+        <option value="5">5 个</option>
+        <option value="10">10 个</option>
+        <option value="20">20 个</option>
+      </select>
+    </div>
+    <div class="form-group"><label>功能等级</label>
+      <select id="acc_feature_tier">
+        <option value="basic" selected>普通版</option>
+        <option value="premium">升级版</option>
+      </select>
+    </div>
+    <div class="form-group"><label>绑定设备指纹（选填）</label><input id="acc_machine_id" placeholder="留空则不绑定特定设备"></div>
+    <div class="form-group"><label>备注（选填）</label><input id="acc_remark" placeholder="如：给张三的"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('accountCodeModal')">取消</button>
+      <button class="btn btn-success btn-sm" onclick="doGenerateAccountCodes()">生成</button>
+    </div>
+    <div class="code-result" id="accResult" style="display:none;">
+      <p style="font-size:13px;color:var(--text2);margin:0 0 8px;">生成的账号型激活码：</p>
+      <div class="code-result" id="accResultList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 发布/编辑公告弹窗 -->
+<div class="modal-overlay" id="announceModal">
+  <div class="modal">
+    <h3 id="announceModalTitle">📢 发布公告</h3>
+    <input type="hidden" id="an_id">
+    <div class="form-group"><label>标题</label><input id="an_title" placeholder="公告标题"></div>
+    <div class="form-group"><label>内容</label><textarea id="an_content" rows="5" placeholder="公告内容..."></textarea></div>
+    <div class="form-group"><label>类型</label>
+      <select id="an_type">
+        <option value="notice">📢 通知</option>
+        <option value="maintenance">🔧 维护</option>
+        <option value="update">🔄 更新</option>
+      </select>
+    </div>
+    <div class="form-group"><label>优先级（数字越大越靠前）</label><input id="an_priority" type="number" min="0" max="99" value="0"></div>
+    <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+      <input type="checkbox" id="an_active" checked style="width:auto;">
+      <label for="an_active" style="margin:0;">启用显示</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('announceModal')">取消</button>
+      <button class="btn btn-primary btn-sm" onclick="doSaveAnnounce()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 发布/编辑版本弹窗 -->
+<div class="modal-overlay" id="versionModal">
+  <div class="modal">
+    <h3 id="versionModalTitle">🔄 发布版本</h3>
+    <input type="hidden" id="av_id">
+    <div class="form-group"><label>版本号（如 1.2.0）</label><input id="av_version" placeholder="1.0.0"></div>
+    <div class="form-group"><label>下载地址</label><input id="av_download_url" placeholder="https://..."></div>
+    <div class="form-group"><label>更新日志</label><textarea id="av_update_log" rows="4" placeholder="更新内容..."></textarea></div>
+    <div class="form-group"><label>最低兼容版本（低于此版本强制更新）</label><input id="av_min_version" placeholder="留空则根据开关判断"></div>
+    <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+      <input type="checkbox" id="av_force" style="width:auto;">
+      <label for="av_force" style="margin:0;">强制更新</label>
+    </div>
+    <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+      <input type="checkbox" id="av_active" checked style="width:auto;">
+      <label for="av_active" style="margin:0;">启用（设为当前版本）</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('versionModal')">取消</button>
+      <button class="btn btn-primary btn-sm" onclick="doSaveVersion()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 设备详情弹窗 -->
+<div class="modal-overlay" id="deviceModal">
+  <div class="modal" style="max-width:680px;">
+    <h3>📱 用户设备详情 <span id="deviceModalUser" style="font-size:13px;color:var(--text2);"></span></h3>
+    <!-- 警告区域 -->
+    <div id="deviceWarnings" style="display:none;margin-bottom:14px;"></div>
+    <!-- 设备列表 -->
+    <div style="overflow-x:auto;">
+      <table class="table" style="font-size:13px;">
+        <thead><tr><th>设备指纹</th><th>首次登录</th><th>最后登录</th><th>登录次数</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="deviceListBody"></tbody>
+      </table>
+    </div>
+    <p id="deviceSummary" style="margin-top:10px;font-size:12px;color:var(--text2);"></p>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('deviceModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑用户弹窗 -->
+<div class="modal-overlay" id="editUserModal">
+  <div class="modal">
+    <h3>✏️ 编辑用户</h3>
+    <div class="form-group"><label>手机号</label><input id="eu_username" readonly style="background:#f8fafc;"></div>
+    <div class="form-group"><label>昵称</label><input id="eu_nickname"></div>
+    <div class="form-group"><label>备注</label><input id="eu_remark"></div>
+    <div class="form-group"><label>状态</label>
+      <select id="eu_active"><option value="true">启用</option><option value="false">禁用</option></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('editUserModal')">取消</button>
+      <button class="btn btn-primary btn-sm" onclick="doEditUser()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 重置密码弹窗 -->
+<div class="modal-overlay" id="resetPwdModal">
+  <div class="modal">
+    <h3>🔑 重置密码</h3>
+    <div class="form-group"><label>用户</label><input id="rp_user" readonly style="background:#f8fafc;"></div>
+    <div class="form-group"><label>新密码</label><input id="rp_password" type="text" placeholder="请输入新密码（至少6位）"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('resetPwdModal')">取消</button>
+      <button class="btn btn-warning btn-sm" onclick="doResetPwd()">确认重置</button>
+    </div>
+  </div>
+</div>
+
+<!-- 添加/编辑规格弹窗 -->
+<div class="modal-overlay" id="planModal">
+  <div class="modal">
+    <h3 id="planModalTitle">⚙️ 添加规格</h3>
+    <input type="hidden" id="pp_id">
+    <div class="form-group"><label>名称</label><input id="pp_name" placeholder="如：T1、T2、T3"></div>
+    <div class="form-group"><label>天数</label><input id="pp_days" type="number" min="1" max="3650" placeholder="30"></div>
+    <div class="form-group"><label>参考额度（积分）</label><input id="pp_credits" type="number" min="0" step="1" placeholder="0"></div>
+    <div class="form-group"><label>排序（数字越小越靠前）</label><input id="pp_sort" type="number" min="0" value="0"></div>
+    <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+      <input type="checkbox" id="pp_active" checked style="width:auto;">
+      <label for="pp_active" style="margin:0;">启用</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('planModal')">取消</button>
+      <button class="btn btn-primary btn-sm" onclick="doSavePlan()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 手动续期弹窗 -->
+<div class="modal-overlay" id="renewModal">
+  <div class="modal">
+    <h3>⏰ 手动续期</h3>
+    <div class="form-group"><label>用户</label><input id="rw_user" readonly style="background:#f8fafc;"></div>
+    <div class="form-group"><label>续期天数</label>
+      <select id="rw_days">
+        <option value="7">7 天</option>
+        <option value="30" selected>30 天</option>
+        <option value="90">90 天</option>
+        <option value="180">180 天</option>
+        <option value="365">365 天</option>
+        <option value="custom_rw">自定义</option>
+      </select>
+    </div>
+    <div class="form-group" id="rw_custom_wrap" style="display:none;"><label>自定义天数</label><input id="rw_custom_days" type="number" min="1" max="3650"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('renewModal')">取消</button>
+      <button class="btn btn-success btn-sm" onclick="doRenew()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 修改管理员密码弹窗 -->
+<div class="modal-overlay" id="changePwdModal">
+  <div class="modal">
+    <h3>🔐 修改管理员密码</h3>
+    <div class="form-group"><label>原密码</label><input id="cp_old" type="password"></div>
+    <div class="form-group"><label>新密码</label><input id="cp_new" type="password" placeholder="至少6位"></div>
+    <div class="form-group"><label>确认新密码</label><input id="cp_confirm" type="password"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('changePwdModal')">取消</button>
+      <button class="btn btn-primary btn-sm" onclick="doChangeAdminPwd()">确认修改</button>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+<!-- end of content & appPage -->
+
+<script>
+const API = '';
+let token = localStorage.getItem('admin_token') || '';
+let codePage = 1, userPage = 1, activationPage = 1, logPage = 1;
+let currentEditUserId = 0, currentResetUserId = 0;
+let lastGeneratedCodes = [];
+
+// ========== 通用 ==========
+
+async function api(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  try {
+    const res = await fetch(API + path, { ...options, headers });
+    const data = await res.json();
+    if (res.status === 401) { doLogout(); return null; }
+    return data;
+  } catch (e) {
+    toast('网络错误', 'error');
+    return null;
+  }
+}
+
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + type + ' show';
+  setTimeout(() => el.className = 'toast', 2500);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'overview') loadStats();
+  if (name === 'codes') loadCodes();
+  if (name === 'activations') loadActivations();
+  if (name === 'users') { loadUsers(); if (currentUserView === 'group') loadGroupedUsers(); }
+  if (name === 'plans') loadPlans();
+  if (name === 'announce') loadAnnouncements();
+  if (name === 'versions') loadVersions();
+  if (name === 'settings') { loadSettings(); loadNotifyConfig(); }
+  if (name === 'logs') loadLogs();
+  if (name === 'security') loadSecurityConfig();
+  if (name === 'blacklist') loadBlacklist();
+  if (name === 'anomaly') loadAnomaly();
+  if (name === 'frequency') loadFrequency();
+  if (name === 'resetpwd') loadResetRequests();
+
+  if (name === 'accreq') loadAccRequests(1);
+}
+
+function formatDate(str) {
+  if (!str) return '-';
+  const d = new Date(str);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+
+function daysLeft(expireAt) {
+  if (!expireAt) return { text: '未激活', cls: 'badge-gray' };
+  const diff = new Date(expireAt) - new Date();
+  if (diff <= 0) return { text: '已过期', cls: 'badge-red' };
+  const totalSec = diff / 1000;
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  let text = '';
+  if (days > 0) text += days + '天 ';
+  text += hours + '小时 ' + minutes + '分钟';
+  if (days <= 1) return { text: text, cls: 'badge-red' };
+  if (days <= 7) return { text: text, cls: 'badge-yellow' };
+  return { text: text, cls: 'badge-green' };
+}
+
+function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
+
+function codeActions(c) {
+  let h = '<button class="btn btn-outline btn-sm" onclick="copyCode(\'' + esc(c.code) + '\')">复制</button>';
+  if (c.status === 'unused') h = '<button class="btn btn-warning btn-sm" onclick="disableCode(' + c.id + ',\'' + esc(c.code) + '\')">作废</button>' + h;
+  if (c.status !== 'used') h = '<button class="btn btn-danger btn-sm" onclick="deleteCode(' + c.id + ',\'' + esc(c.code) + '\')">删除</button>' + h;
+  return h;
+}
+
+function statusBadge(status) {
+  const map = { unused: ['未使用','badge-blue'], used: ['已使用','badge-green'], disabled: ['已作废','badge-red'] };
+  const [text, cls] = map[status] || [status, 'badge-gray'];
+  return `<span class="badge ${cls}">${text}</span>`;
+}
+
+// ========== 登录 ==========
+
+async function doLogin() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  if (!user || !pass) { document.getElementById('loginError').textContent = '请输入账号和密码'; document.getElementById('loginError').style.display = 'block'; return; }
+  const res = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ username: user, password: pass }) });
+  if (res && res.code === 0) {
+    token = res.data.token;
+    localStorage.setItem('admin_token', token);
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('appPage').style.display = 'block';
+    loadStats();
+    toast('登录成功', 'success');
+  } else {
+    document.getElementById('loginError').textContent = res?.detail || '登录失败';
+    document.getElementById('loginError').style.display = 'block';
+  }
+}
+
+function doLogout() {
+  token = '';
+  localStorage.removeItem('admin_token');
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('appPage').style.display = 'none';
+}
+
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+// ========== 概览 ==========
+
+async function loadStats() {
+  const res = await api('/api/admin/stats/enhanced');
+  if (!res || res.code !== 0) return;
+  const d = res.data;
+  document.getElementById('statsCards').innerHTML = `
+    <div class="stat-card"><div class="label">总用户</div><div class="value blue">${d.total_users}</div></div>
+    <div class="stat-card"><div class="label">有效用户</div><div class="value green">${d.valid_users}</div></div>
+    <div class="stat-card"><div class="label">已过期</div><div class="value red">${d.expired_users}</div></div>
+    <div class="stat-card"><div class="label">即将到期(7天)</div><div class="value yellow">${d.expiring_7d}</div></div>
+    <div class="stat-card"><div class="label">今日新增</div><div class="value blue">${d.today_new}</div></div>
+    <div class="stat-card"><div class="label">今日激活</div><div class="value green">${d.today_activated}</div></div>
+    <div class="stat-card"><div class="label">总激活天数</div><div class="value purple">${d.total_days_charged}</div></div>
+    <div class="stat-card"><div class="label">激活码使用率</div><div class="value blue">${d.total_codes_generated > 0 ? Math.round(d.total_codes_used/d.total_codes_generated*100)+'%' : '-'}</div></div>
+    <div class="stat-card"><div class="label">3天内到期</div><div class="value red">${d.expiring_3d}</div></div>
+  `;
+  // 渲染趋势图
+  const trendEl = document.getElementById('trendChart');
+  if (d.trend && d.trend.length > 0) {
+    const maxVal = Math.max(...d.trend.map(t => Math.max(t.new_users, t.activated)), 1);
+    trendEl.innerHTML = d.trend.map(t => `
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="display:flex;align-items:flex-end;gap:3px;height:80px;">
+          <div style="width:14px;background:var(--primary);border-radius:3px 3px 0 0;height:${Math.max(t.new_users/maxVal*80,2)}px;" title="新用户:${t.new_users}"></div>
+          <div style="width:14px;background:var(--success);border-radius:3px 3px 0 0;height:${Math.max(t.activated/maxVal*80,2)}px;" title="激活数:${t.activated}"></div>
+        </div>
+        <span style="font-size:11px;color:var(--text2);">${t.date}</span>
+      </div>
+    `).join('');
+  }
+  // 加载维护模式状态
+  const mtRes = await api('/api/admin/maintenance');
+  if (mtRes && mtRes.code === 0) {
+    document.getElementById('maintenanceToggle').checked = mtRes.data.enabled;
+    document.getElementById('maintenanceLabel').textContent = mtRes.data.enabled ? '已开启' : '关闭';
+    document.getElementById('maintenanceLabel').style.color = mtRes.data.enabled ? 'var(--danger)' : 'var(--text2)';
+  }
+  const mtMsg = await api('/api/admin/config/maintenance_message');
+  if (mtMsg && mtMsg.code === 0) {
+    document.getElementById('maintenanceMsg').value = mtMsg.data.value || '';
+  }
+  // 最近日志
+  const logRes = await api('/api/admin/logs?page=1&page_size=10');
+  if (!logRes || logRes.code !== 0) return;
+  document.getElementById('recentLogs').innerHTML = logRes.data.logs.length === 0
+    ? '<tr><td colspan="5" class="empty">暂无操作记录</td></tr>'
+    : logRes.data.logs.map(l => `<tr><td>${formatDate(l.created_at)}</td><td>${esc(l.operator)}</td><td>${esc(l.action)}</td><td>${esc(l.target)}</td><td class="hide-mobile">${esc(l.detail)||'-'}</td></tr>`).join('');
+}
+
+// ========== 激活码管理 ==========
+
+async function loadCodes(page = 1) {
+  codePage = page;
+  const keyword = document.getElementById('codeSearch').value.trim();
+  const status = document.getElementById('codeFilterStatus').value;
+  const batch = document.getElementById('codeFilterBatch').value.trim();
+  const source = document.getElementById('codeFilterSource').value;
+  const params = new URLSearchParams({ page, page_size: 15 });
+  if (keyword) params.set('keyword', keyword);
+  if (status) params.set('status', status);
+  if (batch) params.set('batch_no', batch);
+  if (source) params.set('created_by', source);
+  const res = await api(`/api/admin/codes?${params}`);
+  if (!res || res.code !== 0) return;
+  const d = res.data;
+  document.getElementById('codeTable').innerHTML = d.codes.length === 0
+    ? '<tr><td colspan="10" class="empty">暂无激活码</td></tr>'
+    : d.codes.map(c => {
+        const typeLabel = c.code_type === 'account'
+          ? '<span style="background:#6366f1;color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;">账号型</span>'
+          : '<span style="background:var(--success);color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;">时长型</span>';
+        const sourceLabel = c.created_by === 'admin'
+          ? '<span style="background:#f59e0b;color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;">🔧管理员</span>'
+          : c.created_by === 'system'
+          ? '<span style="background:#3b82f6;color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;">📱客户端</span>'
+          : '<span style="color:#9ca3af;">-</span>';
+        // 一键复制按钮（账号型激活码始终显示）
+        const copyBtn = c.code_type === 'account'
+          ? `<button class="btn btn-sm" onclick="copyAccountCode('${esc(c.code)}')" title="复制账号" style="padding:2px 8px;font-size:12px;margin-left:4px;cursor:pointer;background:#6366f1;color:#fff;border:none;border-radius:4px;">📋 复制</button>`
+          : '';
+        // 账号型激活码的真实状态：根据用户是否登录过判断
+        // 管理员生成的账号型码：用户未登录过=未使用，已登录过=已使用
+        let realStatus = c.status;
+        if (c.code_type === 'account' && c.created_by === 'admin') {
+          realStatus = (c.user_login_count > 0) ? 'used' : 'unused';
+        }
+        return `<tr>
+        <td><input type="checkbox" class="code-check" value="${c.id}" data-status="${realStatus}" onchange="updateBatchBar()"></td>
+        <td style="font-family:'Courier New',monospace;font-weight:600;letter-spacing:1px;">${esc(c.code)}${copyBtn}</td>
+        <td>${typeLabel}</td>
+        <td>${c.code_type === 'account' ? '-' : c.days + '天'}</td>
+        <td>${statusBadge(realStatus)}</td>
+        <td>${c.feature_tier === 'premium' ? '<span class="badge badge-purple" title="升级版">⭐升级</span>' : '<span class="badge" style="background:#374151;color:#9ca3af;">普通</span>'}</td>
+        <td>${sourceLabel}</td>
+        <td>${esc(c.used_by_phone)||'-'}</td>
+        <td class="hide-mobile">${esc(c.batch_no)||'-'}</td>
+        <td class="hide-mobile">${formatDate(c.created_at)}</td>
+        <td><div class="actions">${codeActions(c)}</div></td>
+      </tr>`;
+    }).join('');
+  renderPagination('codePagination', d.total, page, 15, loadCodes);
+}
+
+let codeSearchTimer;
+function searchCodes() { clearTimeout(codeSearchTimer); codeSearchTimer = setTimeout(() => loadCodes(1), 300); }
+function searchCodesDebounced() { clearTimeout(codeSearchTimer); codeSearchTimer = setTimeout(() => loadCodes(1), 300); }
+function resetCodeFilter() {
+  document.getElementById('codeSearch').value = '';
+  document.getElementById('codeFilterStatus').value = '';
+  document.getElementById('codeFilterSource').value = '';
+  document.getElementById('codeFilterBatch').value = '';
+  loadCodes(1);
+}
+
+function copyAccountCode(code) {
+  navigator.clipboard.writeText(code).then(() => {
+    alert('已复制: ' + code);
+  }).catch(() => {
+    // Fallback for older browsers
+    const ta = document.createElement('textarea');
+    ta.value = code;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('已复制: ' + code);
+  });
+}
+
+function openGenerateModal() {
+  document.getElementById('gen_count').value = '35';
+  document.getElementById('gen_days').value = '30';
+  document.getElementById('gen_custom_count_wrap').style.display = 'none';
+  document.getElementById('gen_custom_days_wrap').style.display = 'none';
+  document.getElementById('gen_batch_no').value = '';
+  document.getElementById('gen_remark').value = '';
+  document.getElementById('genResult').style.display = 'none';
+  document.getElementById('generateModal').classList.add('show');
+}
+
+document.getElementById('gen_count').addEventListener('change', function() {
+  document.getElementById('gen_custom_count_wrap').style.display = this.value === 'custom' ? 'block' : 'none';
+});
+document.getElementById('gen_days').addEventListener('change', function() {
+  document.getElementById('gen_custom_days_wrap').style.display = this.value === 'custom_days' ? 'block' : 'none';
+});
+
+async function doGenerateCodes() {
+  let countVal = document.getElementById('gen_count').value;
+  const count = countVal === 'custom' ? parseInt(document.getElementById('gen_custom_count').value) : parseInt(countVal);
+  let daysVal = document.getElementById('gen_days').value;
+  const days = daysVal === 'custom_days' ? parseInt(document.getElementById('gen_custom_days').value) : parseInt(daysVal);
+  if (!count || count < 1) { toast('请输入有效数量', 'error'); return; }
+  if (!days || days < 1) { toast('请输入有效天数', 'error'); return; }
+  const batch_no = document.getElementById('gen_batch_no').value.trim();
+  const remark = document.getElementById('gen_remark').value.trim();
+  const feature_tier = document.getElementById('gen_feature_tier').value;
+
+  const res = await api('/api/admin/codes/generate', {
+    method: 'POST',
+    body: JSON.stringify({ count, days, batch_no, remark, feature_tier })
+  });
+  if (res && res.code === 0) {
+    lastGeneratedCodes = res.data.codes;
+    document.getElementById('genResultTitle').textContent = `已生成 ${count} 个激活码（批次: ${res.data.batch_no}，${days}天）`;
+    document.getElementById('genResultList').innerHTML = res.data.codes.map(c => `<div class="code-item" onclick="copyCode('${c}')" title="点击复制">${c}</div>`).join('');
+    document.getElementById('genResult').style.display = 'block';
+    toast(`成功生成 ${count} 个激活码`, 'success');
+    loadCodes(1);
+    loadStats();
+  } else {
+    toast(res?.detail || '生成失败', 'error');
+  }
+}
+
+function copyCode(code) {
+  navigator.clipboard.writeText(code).then(() => toast('已复制: ' + code, 'success')).catch(() => toast('复制失败', 'error'));
+}
+
+function copyAllCodes() {
+  const text = lastGeneratedCodes.join('\n');
+  navigator.clipboard.writeText(text).then(() => toast(`已复制 ${lastGeneratedCodes.length} 个激活码`, 'success')).catch(() => toast('复制失败', 'error'));
+}
+
+async function disableCode(id, code) {
+  if (!confirm(`确定要作废激活码 ${code} 吗？`)) return;
+  const res = await api(`/api/admin/codes/${id}/disable`, { method: 'PUT' });
+  if (res && res.code === 0) { toast('激活码已作废', 'success'); loadCodes(codePage); loadStats(); }
+  else toast(res?.detail || '操作失败', 'error');
+}
+
+async function deleteCode(id, code) {
+  if (!confirm(`确定要删除激活码 ${code} 吗？此操作不可恢复！`)) return;
+  const res = await api(`/api/admin/codes/${id}`, { method: 'DELETE' });
+  if (res && res.code === 0) { toast('激活码已删除', 'success'); loadCodes(codePage); loadStats(); }
+  else toast(res?.detail || '删除失败', 'error');
+}
+
+// ========== 批量操作 ==========
+
+function getSelectedIds() {
+  const checks = document.querySelectorAll('.code-check:checked');
+  return Array.from(checks).map(cb => parseInt(cb.value));
+}
+
+function updateBatchBar() {
+  const selected = getSelectedIds();
+  document.getElementById('batchCount').innerHTML = `已选 <strong>${selected.length}</strong> 个`;
+  document.getElementById('batchBar').style.display = selected.length > 0 ? 'flex' : 'none';
+}
+
+function toggleCheckAll() {
+  const checked = document.getElementById('checkAll').checked;
+  document.querySelectorAll('.code-check').forEach(cb => { cb.checked = checked; });
+  updateBatchBar();
+}
+
+function clearSelection() {
+  document.getElementById('checkAll').checked = false;
+  document.querySelectorAll('.code-check').forEach(cb => { cb.checked = false; });
+  updateBatchBar();
+}
+
+async function batchDisable() {
+  const ids = getSelectedIds();
+  if (ids.length === 0) { toast('请先选择激活码', 'error'); return; }
+  if (!confirm(`确定要作废选中的 ${ids.length} 个激活码吗？`)) return;
+  const res = await api('/api/admin/codes/batch_disable', {
+    method: 'POST',
+    body: JSON.stringify({ ids })
+  });
+  if (res && res.code === 0) { toast(res.msg, 'success'); clearSelection(); loadCodes(codePage); loadStats(); }
+  else toast(res?.detail || '操作失败', 'error');
+}
+
+async function batchDelete() {
+  const ids = getSelectedIds();
+  if (ids.length === 0) { toast('请先选择激活码', 'error'); return; }
+  if (!confirm(`确定要删除选中的 ${ids.length} 个激活码吗？此操作不可恢复！`)) return;
+  const res = await api('/api/admin/codes/batch_delete', {
+    method: 'POST',
+    body: JSON.stringify({ ids })
+  });
+  if (res && res.code === 0) { toast(res.msg, 'success'); clearSelection(); loadCodes(codePage); loadStats(); }
+  else toast(res?.detail || '删除失败', 'error');
+}
+
+async function exportCodesCSV() {
+  const status = document.getElementById('codeFilterStatus').value;
+  const batch = document.getElementById('codeFilterBatch').value.trim();
+  const params = new URLSearchParams({ page_size: 9999 });
+  if (status) params.set('status', status);
+  if (batch) params.set('batch_no', batch);
+  const res = await api(`/api/admin/codes/export?${params}`);
+  if (!res || res.code !== 0) return toast('导出失败', 'error');
+  const rows = [['激活码','天数','状态','使用者','批次号','备注','创建时间']];
+  res.data.codes.forEach(c => rows.push([c.code, c.days, c.status, c.used_by_phone||'', c.batch_no||'', c.remark||'', c.created_at?formatDate(c.created_at):'']));
+  downloadCSV(rows, '激活码列表.csv');
+}
+
+// ========== 激活记录 ==========
+
+async function loadActivations(page = 1) {
+  activationPage = page;
+  const params = new URLSearchParams({ page, page_size: 20 });
+  const phone = document.getElementById('activationFilterPhone')?.value;
+  const s = document.getElementById('activationFilterStart')?.value;
+  const e = document.getElementById('activationFilterEnd')?.value;
+  if (phone) params.set('phone', phone);
+  if (s) params.set('start_date', s);
+  if (e) params.set('end_date', e);
+  const res = await api(`/api/admin/activations?${params}`);
+  if (!res || res.code !== 0) return;
+  const d = res.data;
+  document.getElementById('activationTable').innerHTML = d.records.length === 0
+    ? '<tr><td colspan="6" class="empty">暂无激活记录</td></tr>'
+    : d.records.map(r => `<tr>
+      <td>${formatDate(r.created_at)}</td>
+      <td>${esc(r.username)}</td>
+      <td>${esc(r.phone)}</td>
+      <td style="font-family:'Courier New',monospace;">${esc(r.activation_code)}</td>
+      <td><span class="badge badge-green">+${r.days}天</span></td>
+      <td class="hide-mobile">${formatDate(r.new_expire_at)}</td>
+    </tr>`).join('');
+  renderPagination('activationPagination', d.total, page, 20, loadActivations);
+}
+
+function resetActivationFilter() {
+  document.getElementById('activationFilterPhone').value = '';
+  document.getElementById('activationFilterStart').value = '';
+  document.getElementById('activationFilterEnd').value = '';
+  loadActivations(1);
+}
+
+async function exportActivationsCSV() {
+  const params = new URLSearchParams({ page: 1, page_size: 9999 });
+  const phone = document.getElementById('activationFilterPhone')?.value;
+  const s = document.getElementById('activationFilterStart')?.value;
+  const e = document.getElementById('activationFilterEnd')?.value;
+  if (phone) params.set('phone', phone);
+  if (s) params.set('start_date', s);
+  if (e) params.set('end_date', e);
+  const res = await api(`/api/admin/activations?${params}`);
+  if (!res || res.code !== 0) return toast('导出失败', 'error');
+  const rows = [['时间','用户','手机号','激活码','天数','新到期时间']];
+  res.data.records.forEach(r => rows.push([formatDate(r.created_at),r.username,r.phone,r.activation_code,r.days,r.new_expire_at?formatDate(r.new_expire_at):'']));
+  downloadCSV(rows, '激活记录.csv');
+}
+
+// ========== 用户管理 ==========
+
+let userSortOrder = '';  // '', 'asc', 'desc'
+
+function toggleUserSort() {
+  // 循环: 无 -> 降序(到期近的在前) -> 升序(到期远的在前) -> 无
+  if (userSortOrder === '') userSortOrder = 'desc';
+  else if (userSortOrder === 'desc') userSortOrder = 'asc';
+  else userSortOrder = '';
+  const arrow = document.getElementById('sortArrow');
+  arrow.textContent = userSortOrder === 'desc' ? '↓' : userSortOrder === 'asc' ? '↑' : '⇅';
+  document.getElementById('thExpire').style.color = userSortOrder ? 'var(--primary)' : '';
+  loadUsers(1);
+}
+
+async function loadUsers(page = 1) {
+  userPage = page;
+  const keyword = document.getElementById('userSearch').value.trim();
+  let url = `/api/admin/users?page=${page}&page_size=15&keyword=${encodeURIComponent(keyword)}`;
+  if (userSortOrder) url += `&sort_by=expire_at&sort_order=${userSortOrder}`;
+  const res = await api(url);
+  if (!res || res.code !== 0) return;
+  const d = res.data;
+  document.getElementById('userTable').innerHTML = d.users.length === 0
+    ? '<tr><td colspan="10" class="empty">暂无用户</td></tr>'
+    : d.users.map(u => {
+      const status = u.is_active
+        ? (u.is_valid ? '<span class="badge badge-green">有效</span>' : '<span class="badge badge-red">已过期</span>')
+        : '<span class="badge badge-gray">已禁用</span>';
+      const online = u.is_online
+        ? '<span style="color:#22c55e;font-weight:600;">● 在线</span>'
+        : '<span style="color:#6b7280;">○ 离线</span>';
+      const dl = daysLeft(u.expire_at);
+      const displayName = esc(u.phone || u.username || '-');
+      const safeNickname = esc(u.nickname || '-');
+      const safeRemark = esc(u.remark || '');
+      const inviteCode = u.invite_code
+        ? `<span style="font-family:monospace;font-size:12px;color:var(--primary);cursor:pointer;" title="点击复制" onclick="navigator.clipboard.writeText('${esc(u.invite_code)}').then(()=>toast('已复制邀请码','success'))">${esc(u.invite_code)}</span>`
+        : '<span style="color:var(--text-muted);">-</span>';
+      return `<tr>
+        <td>${u.id}</td>
+        <td>${displayName}</td>
+        <td>${safeNickname}</td>
+        <td>${inviteCode}</td>
+        <td>${status}</td>
+        <td>${online}</td>
+        <td>${u.feature_tier === 'premium' ? '<span class="badge badge-purple" title="升级版">⭐升级</span>' : '<span class="badge" style="background:#374151;color:#9ca3af;">普通</span>'}</td>
+        <td><span class="badge ${dl.cls}">${dl.text}</span></td>
+        <td class="hide-mobile">${formatDate(u.last_login_at)}</td>
+        <td><div class="actions">
+          <button class="btn btn-outline btn-sm" onclick="openEditUser(${u.id},'${displayName}','${safeNickname}','${safeRemark}',${u.is_active})">编辑</button>
+          <button class="btn btn-success btn-sm" onclick="openRenewModal(${u.id},'${displayName}')">续期</button>
+          <button class="btn btn-warning btn-sm" onclick="openResetPwd(${u.id},'${displayName}')">重置密码</button>
+          <button class="btn btn-sm" style="background:#8b5cf6;color:#fff;" onclick="forceLogout(${u.id},'${displayName}')">强制下线</button>
+          <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;" onclick="viewDevices(${u.id},'${displayName}')">设备</button>
+          ${u.login_fail_count > 0 ? `<button class="btn btn-sm" style="background:#06b6d4;color:#fff;" onclick="unlockUser(${u.id},'${displayName}')">解锁</button>` : ''}
+          <button class="btn btn-sm" style="background:${u.feature_tier === 'premium' ? '#374151' : '#f59e0b'};color:#fff;" onclick="setUserTier(${u.id},'${displayName}','${u.feature_tier || 'basic'}')" title="${u.feature_tier === 'premium' ? '降级为普通版' : '升级为升级版'}">${u.feature_tier === 'premium' ? '⬇降级' : '⬆升级'}</button>
+          <button class="btn btn-outline btn-sm" onclick="viewTimeline(${u.id})">时间线</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id},'${displayName}')">删除</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  renderPagination('userPagination', d.total, page, 15, loadUsers);
+}
+
+// 用户列表自动刷新（在线状态实时更新）
+setInterval(() => {
+  const userPanel = document.getElementById('tab-users');
+  if (!userPanel.classList.contains('active')) return;
+  if (currentUserView === 'list') loadUsers(userPage);
+  else loadGroupedUsers();
+}, 30000);
+
+let searchTimer;
+function searchUsers() { clearTimeout(searchTimer); searchTimer = setTimeout(() => loadUsers(1), 300); }
+
+function openEditUser(id, username, nickname, remark, active) {
+  currentEditUserId = id;
+  document.getElementById('eu_username').value = username;
+  document.getElementById('eu_nickname').value = nickname;
+  document.getElementById('eu_remark').value = remark;
+  document.getElementById('eu_active').value = String(active);
+  document.getElementById('editUserModal').classList.add('show');
+}
+
+async function doEditUser() {
+  const res = await api(`/api/admin/users/${currentEditUserId}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      nickname: document.getElementById('eu_nickname').value,
+      remark: document.getElementById('eu_remark').value,
+      is_active: document.getElementById('eu_active').value === 'true',
+    })
+  });
+  if (res && res.code === 0) { toast('用户信息已更新', 'success'); closeModal('editUserModal'); loadUsers(userPage); }
+  else toast(res?.detail || '更新失败', 'error');
+}
+
+// ========== 设备详情弹窗 ==========
+
+let currentDeviceUserId = 0;
+
+async function viewDevices(userId, username) {
+  currentDeviceUserId = userId;
+  document.getElementById('deviceModalUser').textContent = '— ' + username;
+  document.getElementById('deviceWarnings').style.display = 'none';
+  document.getElementById('deviceListBody').innerHTML = '<tr><td colspan="5" class="empty">加载中...</td></tr>';
+  document.getElementById('deviceSummary').textContent = '';
+  document.getElementById('deviceModal').classList.add('show');
+  await loadDevicesData(userId);
+}
+
+async function loadDevicesData(userId) {
+  try {
+    const res = await api(`/api/admin/users/${userId}/devices`);
+    if (!res || res.code !== 0) {
+      document.getElementById('deviceListBody').innerHTML = '<tr><td colspan="5" class="empty">加载失败</td></tr>';
+      return;
+    }
+    const d = res.data;
+    const devices = d.devices || [];
+    const maxDevices = d.max_devices || 5;
+
+    // ===== 构建警告区域 =====
+    const warnings = [];
+    if (devices.length >= maxDevices) {
+      warnings.push(`<div style="background:#fef2f2;border-left:3px solid #ef4444;padding:10px 14px;margin-bottom:8px;border-radius:0 8px 8px 0;font-size:13px;">
+        <strong style="color:#dc2626;">⚠️ 设备数量已达上限</strong>
+        <div style="color:#991b1b;margin-top:4px;">该用户已在 <b>${devices.length}</b> 台不同设备上登录，上限为 ${maxDevices} 台。新设备将无法登录。</div>
+      </div>`);
+    } else if (devices.length >= maxDevices - 1) {
+      warnings.push(`<div style="background:#fffbeb;border-left:3px solid #f59e0b;padding:10px 14px;margin-bottom:8px;border-radius:0 8px 8px 0;font-size:13px;">
+        <strong style="color:#d97706;">⚡ 设备数量接近上限</strong>
+        <div style="color:#92400e;margin-top:4px;">该用户已在 <b>${devices.length}</b> 台不同设备上登录，剩余可绑定 <b>${maxDevices - devices.length}</b> 台。</div>
+      </div>`);
+    }
+
+    // 同IP账号数提醒（不暴露IP地址）
+    if (d.ip_account_count > 1) {
+      const ipMax = d.max_accounts_per_ip || 10;
+      const ipWarnLevel = d.ip_account_count >= ipMax ? '#ef4444' : (d.ip_account_count >= ipMax * 0.7 ? '#f59e0b' : '#3b82f6');
+      const warnTitle = d.ip_account_count >= ipMax ? '⚠️ 同网络注册账号已达上限' : (d.ip_account_count >= ipMax * 0.7 ? '⚡ 同网络注册账号较多' : 'ℹ️ 同网络多账号');
+      const textColor = d.ip_account_count >= ipMax ? '#991b1b' : (d.ip_account_count >= ipMax * 0.7 ? '#92400e' : '#1e40af');
+      warnings.push(`<div style="background:${ipWarnLevel === '#ef4444' ? '#fef2f2' : (ipWarnLevel === '#f59e0b' ? '#fffbeb' : '#eff6ff')};border-left:3px solid ${ipWarnLevel};padding:10px 14px;margin-bottom:8px;border-radius:0 8px 8px 0;font-size:13px;">
+        <strong style="color:${textColor};">${warnTitle}</strong>
+        <div style="color:${textColor};margin-top:4px;">该用户同一网络下已注册 <b>${d.ip_account_count}</b> 个账号，上限为 ${ipMax} 个。不显示具体 IP 以保护隐私。</div>
+      </div>`);
+    }
+
+    if (warnings.length > 0) {
+      document.getElementById('deviceWarnings').innerHTML = warnings.join('');
+      document.getElementById('deviceWarnings').style.display = 'block';
+    } else {
+      document.getElementById('deviceWarnings').style.display = 'none';
+    }
+
+    // ===== 构建设备列表 =====
+    if (devices.length === 0) {
+      document.getElementById('deviceListBody').innerHTML = '<tr><td colspan="6" class="empty">暂无设备记录</td></tr>';
+    } else {
+      document.getElementById('deviceListBody').innerHTML = devices.map(dev => {
+        const onlineBadge = dev.is_online
+          ? '<span style="color:#22c55e;font-weight:600;font-size:12px;">● 在线</span>'
+          : '<span style="color:#9ca3af;font-size:12px;">○ 离线</span>';
+        const currentTag = dev.is_current ? '<span class="badge badge-green" style="font-size:11px;">当前</span>' : '';
+        const shortId = dev.machine_id
+          ? dev.machine_id.substring(0, 16) + (dev.machine_id.length > 16 ? '...' : '')
+          : '-';
+        const delBtn = !dev.is_current
+          ? `<button class="btn btn-outline btn-sm" style="color:#ef4444;border-color:#fecaca;padding:2px 8px;font-size:12px;" onclick="deleteDevice(${dev.id},'${esc(dev.machine_id)}')">删除</button>`
+          : '<span style="color:#9ca3af;font-size:12px;" title="当前活跃设备不可删">—</span>';
+        return `<tr>
+          <td title="${esc(dev.machine_id)}" style="font-family:monospace;font-size:12px;max-width:180px;overflow:hidden;text-overflow:nowrap;white-space:nowrap;">${esc(shortId)}</td>
+          <td style="font-size:12px;color:var(--text2);">${formatDate(dev.first_login_at)}</td>
+          <td style="font-size:12px;color:var(--text2);">${formatDate(dev.last_login_at)}</td>
+          <td style="font-size:12px;text-align:center;">${dev.login_count || 1}</td>
+          <td>${onlineBadge} ${currentTag}</td>
+          <td>${delBtn}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // 底部统计
+    const onlineCount = devices.filter(d => d.is_online).length;
+    document.getElementById('deviceSummary').textContent =
+      `共 ${devices.length} 台设备（在线 ${onlineCount} / 离线 ${devices.length - onlineCount}），上限 ${maxDevices} 台`;
+  } catch (e) {
+    document.getElementById('deviceListBody').innerHTML = '<tr><td colspan="6" class="empty">加载失败</td></tr>';
+  }
+}
+
+async function deleteDevice(deviceId, machineId) {
+  if (!confirm(`确定删除设备 ${machineId.substring(0, 20)}... 吗？\n\n该用户将释放一个设备配额。`)) return;
+  const res = await api(`/api/admin/users/${currentDeviceUserId}/devices/${deviceId}`, { method: 'DELETE' });
+  if (res && res.code === 0) {
+    toast(res.msg || '设备已删除', 'success');
+    await loadDevicesData(currentDeviceUserId);
+    loadStats();
+  } else {
+    toast((res && res.detail) || '删除失败', 'error');
+  }
+}
+
+function openResetPwd(id, username) {
+  currentResetUserId = id;
+  document.getElementById('rp_user').value = username;
+  document.getElementById('rp_password').value = '';
+  document.getElementById('resetPwdModal').classList.add('show');
+}
+
+async function doResetPwd() {
+  const pwd = document.getElementById('rp_password').value;
+  if (pwd.length < 6) { toast('密码至少6位', 'error'); return; }
+  const res = await api(`/api/admin/users/${currentResetUserId}/reset_password`, {
+    method: 'POST',
+    body: JSON.stringify({ new_password: pwd })
+  });
+  if (res && res.code === 0) { toast('密码已重置', 'success'); closeModal('resetPwdModal'); }
+  else toast(res?.detail || '重置失败', 'error');
+}
+
+async function deleteUser(id, username) {
+  if (!confirm(`确定要删除用户 "${username}" 吗？此操作不可恢复！`)) return;
+  const res = await api(`/api/admin/users/${id}`, { method: 'DELETE' });
+  if (res && res.code === 0) { toast('用户已删除', 'success'); loadUsers(userPage); loadStats(); }
+  else toast(res?.detail || '删除失败', 'error');
+}
+
+function downloadCSV(rows, filename) {
+  const BOM = '\uFEFF';
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('导出成功', 'success');
+}
+
+async function exportUsersCSV() {
+  const res = await api('/api/admin/users?page=1&page_size=9999');
+  if (!res || res.code !== 0) return toast('导出失败', 'error');
+  const rows = [['ID','手机号','昵称','状态','到期时间','注册时间','备注']];
+  res.data.users.forEach(u => rows.push([u.id, u.phone, u.nickname||'', u.is_active?'正常':'禁用', u.expire_at?formatDate(u.expire_at):'未设置', formatDate(u.created_at), u.remark||'']));
+  downloadCSV(rows, '用户列表.csv');
+}
+
+// ========== 用户分组视图 ==========
+
+let currentUserView = 'list';
+let currentGroupTab = 'fp';
+let groupedData = null;
+
+function switchUserView(view) {
+  currentUserView = view;
+  const listView = document.getElementById('userListView');
+  const groupView = document.getElementById('userGroupView');
+  const pagination = document.getElementById('userPagination');
+  const btnList = document.getElementById('btnUserViewList');
+  const btnGroup = document.getElementById('btnUserViewGroup');
+
+  if (view === 'list') {
+    listView.style.display = '';
+    groupView.style.display = 'none';
+    pagination.style.display = '';
+    btnList.style.background = '#6366f1'; btnList.style.color = '#fff';
+    btnGroup.style.background = ''; btnGroup.style.color = '';
+  } else {
+    listView.style.display = 'none';
+    groupView.style.display = '';
+    pagination.style.display = 'none';
+    btnGroup.style.background = '#6366f1'; btnGroup.style.color = '#fff';
+    btnList.style.background = ''; btnList.style.color = '';
+    loadGroupedUsers();
+  }
+}
+
+function switchGroupTab(tab) {
+  currentGroupTab = tab;
+  ['Fp','RegFp','Ip'].forEach(t => {
+    const el = document.getElementById('grpTab' + t);
+    el.style.background = ''; el.style.color = '';
+  });
+  const active = {fp:'grpTabFp', regfp:'grpTabRegFp', ip:'grpTabIp'}[tab];
+  document.getElementById(active).style.background = '#6366f1';
+  document.getElementById(active).style.color = '#fff';
+  renderGroupTab();
+}
+
+async function loadGroupedUsers() {
+  const res = await api('/api/admin/users/grouped');
+  if (!res || res.code !== 0) return toast('加载分组数据失败', 'error');
+  groupedData = res.data;
+  renderGroupStats();
+  renderGroupTab();
+}
+
+function renderGroupStats() {
+  if (!groupedData) return;
+  const s = groupedData.summary;
+  document.getElementById('groupStats').innerHTML = `
+    <div class="stat-card"><div class="stat-value">${s.total_users}</div><div class="stat-label">总用户</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#22c55e">${s.online_users}</div><div class="stat-label">当前在线</div></div>
+    <div class="stat-card"><div class="stat-value">${s.unique_fingerprints}</div><div class="stat-label">不同指纹</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#ef4444">${s.fp_multi_account_groups}</div><div class="stat-label">指纹多号组</div></div>
+    <div class="stat-card"><div class="stat-value">${s.unique_ips}</div><div class="stat-label">不同IP</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#f59e0b">${s.ip_multi_account_groups}</div><div class="stat-label">IP多号组</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#6b7280">${s.no_fp_users}</div><div class="stat-label">无指纹用户</div></div>
+  `;
+}
+
+function renderGroupTab() {
+  if (!groupedData) return;
+  const container = document.getElementById('groupContent');
+  let groups = [];
+  let title = '';
+
+  if (currentGroupTab === 'fp') {
+    groups = groupedData.by_fingerprint;
+    title = '💻 按登录指纹分组（同一指纹 = 可能同一台电脑）';
+  } else if (currentGroupTab === 'regfp') {
+    groups = groupedData.by_register_fingerprint;
+    title = '📝 按注册指纹分组（同一指纹 = 注册在同一台电脑）';
+  } else {
+    groups = groupedData.by_ip;
+    title = '🌐 按登录IP分组（同一IP = 可能同一网络）';
+  }
+
+  if (groups.length === 0) {
+    container.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted);">暂无多账号分组数据</div>';
+    return;
+  }
+
+  let html = `<p style="font-size:13px;color:var(--text2);margin-bottom:12px;">${title}　共 ${groups.length} 组</p>`;
+
+  groups.forEach((g, idx) => {
+    const label = currentGroupTab === 'ip' ? g.ip : g.fingerprint;
+    const shortLabel = label.length > 20 ? label.slice(0, 20) + '...' : label;
+    const allActive = g.users.every(u => u.is_active && u.is_valid);
+    const hasDisabled = g.users.some(u => !u.is_active);
+
+    html += `<div class="card" style="margin-bottom:12px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <span style="font-weight:600;font-size:14px;">第${idx + 1}组</span>
+          <span class="badge badge-${allActive ? 'green' : 'orange'}" style="margin-left:8px;">${g.count}个账号</span>
+          ${hasDisabled ? '<span class="badge badge-gray" style="margin-left:4px;">含禁用</span>' : ''}
+        </div>
+        <code style="font-size:11px;color:var(--text2);background:var(--bg2);padding:2px 8px;border-radius:4px;" title="${esc(label)}">${esc(shortLabel)}</code>
+      </div>
+      <div style="overflow-x:auto;">
+      <table style="margin:0;font-size:13px;">
+        <thead><tr><th>ID</th><th>账号</th><th>昵称</th><th>在线</th><th>状态</th><th>到期</th><th>最后登录</th><th>登录IP</th></tr></thead>
+        <tbody>${g.users.map(u => {
+          const st = !u.is_active ? '<span class="badge badge-gray">禁用</span>'
+            : (u.is_valid ? '<span class="badge badge-green">有效</span>' : '<span class="badge badge-red">过期</span>');
+          const on = u.is_online
+            ? '<span style="color:#22c55e;font-weight:600;">● 在线</span>'
+            : '<span style="color:#6b7280;">○ 离线</span>';
+          return `<tr>
+            <td>${u.id}</td>
+            <td style="font-family:monospace;">${esc(u.username)}</td>
+            <td>${esc(u.nickname || '-')}</td>
+            <td>${on}</td>
+            <td>${st}</td>
+            <td>${u.expire_at ? formatDate(u.expire_at) : '-'}</td>
+            <td>${u.last_login_at ? formatDate(u.last_login_at) : '-'}</td>
+            <td>${esc(u.last_login_ip || '-')}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+      </div>
+    </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+// ========== 公告管理 ==========
+
+async function loadAnnouncements() {
+  const res = await api('/api/admin/announcements');
+  if (!res || res.code !== 0) return;
+  const list = res.data.announcements;
+  document.getElementById('announceTable').innerHTML = list.length === 0
+    ? '<tr><td colspan="6" class="empty">暂无公告</td></tr>'
+    : list.map(a => {
+      const typeMap = { notice: ['📢 通知','badge-blue'], maintenance: ['🔧 维护','badge-yellow'], update: ['🔄 更新','badge-green'] };
+      const [typeText, typeCls] = typeMap[a.type] || [a.type, 'badge-gray'];
+      return `<tr>
+        <td><strong>${esc(a.title)}</strong></td>
+        <td><span class="badge ${typeCls}">${typeText}</span></td>
+        <td>${a.is_active ? '<span class="badge badge-green">显示中</span>' : '<span class="badge badge-gray">已隐藏</span>'}</td>
+        <td>${a.priority}</td>
+        <td class="hide-mobile">${formatDate(a.created_at)}</td>
+        <td><div class="actions">
+          <button class="btn btn-outline btn-sm" onclick="editAnnounce(${a.id},'${esc(a.title)}','${esc(a.type)}',${a.is_active},${a.priority})">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteAnnounce(${a.id},'${esc(a.title)}')">删除</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+}
+
+function openAnnounceModal() {
+  document.getElementById('announceModalTitle').textContent = '📢 发布公告';
+  document.getElementById('an_id').value = '';
+  document.getElementById('an_title').value = '';
+  document.getElementById('an_content').value = '';
+  document.getElementById('an_type').value = 'notice';
+  document.getElementById('an_priority').value = '0';
+  document.getElementById('an_active').checked = true;
+  document.getElementById('announceModal').classList.add('show');
+}
+
+function editAnnounce(id, title, type, active, priority) {
+  document.getElementById('announceModalTitle').textContent = '📢 编辑公告';
+  document.getElementById('an_id').value = id;
+  document.getElementById('an_title').value = title;
+  // 内容需要从列表中获取，这里简化处理，重新请求
+  api('/api/admin/announcements').then(res => {
+    if (!res || res.code !== 0) return;
+    const a = res.data.announcements.find(x => x.id === id);
+    if (!a) return;
+    document.getElementById('an_content').value = a.content || '';
+    document.getElementById('an_type').value = a.type || 'notice';
+    document.getElementById('an_priority').value = a.priority || 0;
+    document.getElementById('an_active').checked = a.is_active;
+    document.getElementById('announceModal').classList.add('show');
+  });
+}
+
+async function doSaveAnnounce() {
+  const title = document.getElementById('an_title').value.trim();
+  if (!title) { toast('请输入标题', 'error'); return; }
+  const body = {
+    title,
+    content: document.getElementById('an_content').value,
+    type: document.getElementById('an_type').value,
+    priority: parseInt(document.getElementById('an_priority').value) || 0,
+    is_active: document.getElementById('an_active').checked,
+  };
+  const id = document.getElementById('an_id').value;
+  const url = id ? `/api/admin/announcements/${id}` : '/api/admin/announcements';
+  const method = id ? 'PUT' : 'POST';
+  const res = await api(url, { method, body: JSON.stringify(body) });
+  if (res && res.code === 0) { toast(id ? '公告已更新' : '公告已发布', 'success'); closeModal('announceModal'); loadAnnouncements(); }
+  else toast(res?.detail || '操作失败', 'error');
+}
+
+async function deleteAnnounce(id, title) {
+  if (!confirm(`确定要删除公告「${title}」吗？`)) return;
+  const res = await api(`/api/admin/announcements/${id}`, { method: 'DELETE' });
+  if (res && res.code === 0) { toast('公告已删除', 'success'); loadAnnouncements(); }
+  else toast(res?.detail || '删除失败', 'error');
+}
+
+// ========== 版本管理 ==========
+
+async function loadVersions() {
+  const res = await api('/api/admin/versions');
+  if (!res || res.code !== 0) return;
+  const list = res.data.versions;
+  document.getElementById('versionTable').innerHTML = list.length === 0
+    ? '<tr><td colspan="6" class="empty">暂无版本</td></tr>'
+    : list.map(v => `<tr>
+        <td style="font-weight:700;">v${esc(v.version)}</td>
+        <td>${v.is_force ? '<span class="badge badge-red">强制</span>' : '<span class="badge badge-green">可选</span>'}</td>
+        <td>${esc(v.min_version) || '-'}</td>
+        <td>${v.is_active ? '<span class="badge badge-blue">当前版本</span>' : '<span class="badge badge-gray">历史版本</span>'}</td>
+        <td class="hide-mobile">${formatDate(v.created_at)}</td>
+        <td><div class="actions">
+          <button class="btn btn-outline btn-sm" onclick="editVersion(${v.id})">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteVersion(${v.id},'v${esc(v.version)}')">删除</button>
+        </div></td>
+      </tr>`).join('');
+}
+
+function openVersionModal() {
+  document.getElementById('versionModalTitle').textContent = '🔄 发布版本';
+  document.getElementById('av_id').value = '';
+  document.getElementById('av_version').value = '';
+  document.getElementById('av_download_url').value = '';
+  document.getElementById('av_update_log').value = '';
+  document.getElementById('av_min_version').value = '';
+  document.getElementById('av_force').checked = false;
+  document.getElementById('av_active').checked = true;
+  document.getElementById('versionModal').classList.add('show');
+}
+
+function editVersion(id) {
+  api('/api/admin/versions').then(res => {
+    if (!res || res.code !== 0) return;
+    const v = res.data.versions.find(x => x.id === id);
+    if (!v) return;
+    document.getElementById('versionModalTitle').textContent = '🔄 编辑版本';
+    document.getElementById('av_id').value = v.id;
+    document.getElementById('av_version').value = v.version;
+    document.getElementById('av_download_url').value = v.download_url || '';
+    document.getElementById('av_update_log').value = v.update_log || '';
+    document.getElementById('av_min_version').value = v.min_version || '';
+    document.getElementById('av_force').checked = v.is_force;
+    document.getElementById('av_active').checked = v.is_active;
+    document.getElementById('versionModal').classList.add('show');
+  });
+}
+
+async function doSaveVersion() {
+  const version = document.getElementById('av_version').value.trim();
+  if (!version) { toast('请输入版本号', 'error'); return; }
+  const body = {
+    version,
+    download_url: document.getElementById('av_download_url').value,
+    update_log: document.getElementById('av_update_log').value,
+    min_version: document.getElementById('av_min_version').value,
+    is_force: document.getElementById('av_force').checked,
+    is_active: document.getElementById('av_active').checked,
+  };
+  const id = document.getElementById('av_id').value;
+  const url = id ? `/api/admin/versions/${id}` : '/api/admin/versions';
+  const method = id ? 'PUT' : 'POST';
+  const res = await api(url, { method, body: JSON.stringify(body) });
+  if (res && res.code === 0) { toast(id ? '版本已更新' : '版本已发布', 'success'); closeModal('versionModal'); loadVersions(); }
+  else toast(res?.detail || '操作失败', 'error');
+}
+
+async function deleteVersion(id, ver) {
+  if (!confirm(`确定要删除版本 ${ver} 吗？`)) return;
+  const res = await api(`/api/admin/versions/${id}`, { method: 'DELETE' });
+  if (res && res.code === 0) { toast('版本已删除', 'success'); loadVersions(); }
+  else toast(res?.detail || '删除失败', 'error');
+}
+
+// ========== 设置 ==========
+
+async function loadSettings() {
+  const keys = ['site_name','trial_days','contact_info','maintenance_message'];
+  const results = await Promise.all(keys.map(key => api(`/api/admin/config/${key}`).then(res => ({ key, res }))));
+  results.forEach(({ key, res }) => {
+    if (res && res.code === 0) {
+      const el = document.getElementById('cfg_' + key);
+      if (el) el.value = res.data.value;
+    }
+  });
+}
+
+async function saveConfig(key) {
+  const el = document.getElementById('cfg_' + key);
+  if (!el) return;
+  const res = await api('/api/admin/config', {
+    method: 'POST',
+    body: JSON.stringify({ config_key: key, config_value: el.value })
+  });
+  if (res && res.code === 0) toast('配置已保存', 'success');
+  else toast(res?.detail || '保存失败', 'error');
+}
+
+// ========== 规格管理 ==========
+
+async function loadPlans() {
+  const res = await api('/api/admin/service_plans');
+  if (!res || res.code !== 0) return;
+  const list = res.data.plans;
+  document.getElementById('planTable').innerHTML = list.length === 0
+    ? '<tr><td colspan="6" class="empty">暂无数据</td></tr>'
+    : list.map(p => `<tr>
+        <td><strong>${esc(p.name)}</strong></td>
+        <td><span class="badge badge-blue">${p.days}天</span></td>
+        <td>${p.credits}</td>
+        <td>${p.is_active ? '<span class="badge badge-green">启用</span>' : '<span class="badge badge-gray">禁用</span>'}</td>
+        <td>${p.sort_order}</td>
+        <td><div class="actions">
+          <button class="btn btn-outline btn-sm" onclick="editPlan(${p.id})">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="deletePlan(${p.id},'${esc(p.name)}')">删除</button>
+        </div></td>
+      </tr>`).join('');
+}
+
+function openPlanModal() {
+  document.getElementById('planModalTitle').textContent = '⚙️ 添加规格';
+  document.getElementById('pp_id').value = '';
+  document.getElementById('pp_name').value = '';
+  document.getElementById('pp_days').value = '30';
+  document.getElementById('pp_credits').value = '';
+  document.getElementById('pp_sort').value = '0';
+  document.getElementById('pp_active').checked = true;
+  document.getElementById('planModal').classList.add('show');
+}
+
+function editPlan(id) {
+  api('/api/admin/service_plans').then(res => {
+    if (!res || res.code !== 0) return;
+    const p = res.data.plans.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('planModalTitle').textContent = '⚙️ 编辑规格';
+    document.getElementById('pp_id').value = p.id;
+    document.getElementById('pp_name').value = p.name;
+    document.getElementById('pp_days').value = p.days;
+    document.getElementById('pp_credits').value = p.credits;
+    document.getElementById('pp_sort').value = p.sort_order;
+    document.getElementById('pp_active').checked = p.is_active;
+    document.getElementById('planModal').classList.add('show');
+  });
+}
+
+async function doSavePlan() {
+  const name = document.getElementById('pp_name').value.trim();
+  const days = parseInt(document.getElementById('pp_days').value);
+  if (!name) { toast('请输入名称', 'error'); return; }
+  if (!days || days < 1) { toast('请输入有效天数', 'error'); return; }
+  const body = {
+    name,
+    days,
+    credits: parseFloat(document.getElementById('pp_credits').value) || 0,
+    is_active: document.getElementById('pp_active').checked,
+    sort_order: parseInt(document.getElementById('pp_sort').value) || 0,
+  };
+  const id = document.getElementById('pp_id').value;
+  const url = id ? `/api/admin/service_plans/${id}` : '/api/admin/service_plans';
+  const method = id ? 'PUT' : 'POST';
+  const res = await api(url, { method, body: JSON.stringify(body) });
+  if (res && res.code === 0) { toast(id ? '已更新' : '已创建', 'success'); closeModal('planModal'); loadPlans(); }
+  else toast(res?.detail || '操作失败', 'error');
+}
+
+async function deletePlan(id, name) {
+  if (!confirm(`确定删除「${name}」？`)) return;
+  const res = await api(`/api/admin/service_plans/${id}`, { method: 'DELETE' });
+  if (res && res.code === 0) { toast('已删除', 'success'); loadPlans(); }
+  else toast(res?.detail || '删除失败', 'error');
+}
+
+// ========== 手动续期 ==========
+
+let currentRenewUserId = 0;
+
+document.getElementById('rw_days').addEventListener('change', function() {
+  document.getElementById('rw_custom_wrap').style.display = this.value === 'custom_rw' ? 'block' : 'none';
+});
+
+function openRenewModal(id, username) {
+  currentRenewUserId = id;
+  document.getElementById('rw_user').value = username;
+  document.getElementById('rw_days').value = '30';
+  document.getElementById('rw_custom_wrap').style.display = 'none';
+  document.getElementById('rw_custom_days').value = '';
+  document.getElementById('renewModal').classList.add('show');
+}
+
+async function doRenew() {
+  let daysVal = document.getElementById('rw_days').value;
+  const days = daysVal === 'custom_rw' ? parseInt(document.getElementById('rw_custom_days').value) : parseInt(daysVal);
+  if (!days || days < 1) { toast('请输入有效天数', 'error'); return; }
+  const res = await api(`/api/admin/users/${currentRenewUserId}/renew`, {
+    method: 'POST',
+    body: JSON.stringify({ days })
+  });
+  if (res && res.code === 0) { toast(res.msg, 'success'); closeModal('renewModal'); loadUsers(userPage); loadStats(); }
+  else toast(res?.detail || '续期失败', 'error');
+}
+
+// ========== 维护模式 ==========
+
+async function toggleMaintenance() {
+  const enabled = document.getElementById('maintenanceToggle').checked;
+  const message = document.getElementById('maintenanceMsg').value.trim() || '系统维护中，请稍后再试...';
+  const res = await api('/api/admin/maintenance', {
+    method: 'POST',
+    body: JSON.stringify({ enabled, message })
+  });
+  if (res && res.code === 0) {
+    toast(res.msg, 'success');
+    document.getElementById('maintenanceLabel').textContent = enabled ? '已开启' : '关闭';
+    document.getElementById('maintenanceLabel').style.color = enabled ? 'var(--danger)' : 'var(--text2)';
+  } else {
+    toast(res?.detail || '操作失败', 'error');
+    document.getElementById('maintenanceToggle').checked = !enabled;
+  }
+}
+
+// ========== 日志 ==========
+
+async function loadLogs(page = 1) {
+  logPage = page;
+  const params = new URLSearchParams({ page, page_size: 30 });
+  const a = document.getElementById('logFilterAction')?.value;
+  const o = document.getElementById('logFilterOperator')?.value;
+  const s = document.getElementById('logFilterStart')?.value;
+  const e = document.getElementById('logFilterEnd')?.value;
+  if (a) params.set('action', a);
+  if (o) params.set('operator', o);
+  if (s) params.set('start_date', s);
+  if (e) params.set('end_date', e);
+  const res = await api(`/api/admin/logs?${params}`);
+  if (!res || res.code !== 0) return;
+  const d = res.data;
+  document.getElementById('logTable').innerHTML = d.logs.length === 0
+    ? '<tr><td colspan="6" class="empty">暂无日志</td></tr>'
+    : d.logs.map(l => `<tr>
+      <td>${formatDate(l.created_at)}</td><td>${esc(l.operator)}</td><td>${esc(l.action)}</td><td>${esc(l.target)}</td>
+      <td class="hide-mobile">${esc(l.detail)||'-'}</td><td class="hide-mobile">${l.ip||'-'}</td>
+    </tr>`).join('');
+  renderPagination('logPagination', d.total, page, 30, loadLogs);
+}
+
+function resetLogFilter() {
+  document.getElementById('logFilterAction').value = '';
+  document.getElementById('logFilterOperator').value = '';
+  document.getElementById('logFilterStart').value = '';
+  document.getElementById('logFilterEnd').value = '';
+  loadLogs(1);
+}
+
+// ========== 修改管理员密码 ==========
+
+function changePasswordModal() {
+  document.getElementById('cp_old').value = '';
+  document.getElementById('cp_new').value = '';
+  document.getElementById('cp_confirm').value = '';
+  document.getElementById('changePwdModal').classList.add('show');
+}
+
+async function doChangeAdminPwd() {
+  const old = document.getElementById('cp_old').value;
+  const newP = document.getElementById('cp_new').value;
+  const confirmPwd = document.getElementById('cp_confirm').value;
+  if (!old || !newP) { toast('请填写完整', 'error'); return; }
+  if (newP !== confirmPwd) { toast('两次密码不一致', 'error'); return; }
+  if (newP.length < 6) { toast('密码至少6位', 'error'); return; }
+  const res = await api('/api/admin/change_password', { method: 'POST', body: JSON.stringify({ old_password: old, new_password: newP }) });
+  if (res && res.code === 0) { toast('密码已修改', 'success'); closeModal('changePwdModal'); }
+  else toast(res?.detail || '修改失败', 'error');
+}
+
+// ========== 分页 ==========
+
+function renderPagination(containerId, total, current, pageSize, loadFn) {
+  const pages = Math.ceil(total / pageSize);
+  if (pages <= 1) { document.getElementById(containerId).innerHTML = ''; return; }
+  let html = `<button ${current===1?'disabled':''} onclick="${loadFn.name}(${current-1})">上一页</button>`;
+  for (let i = 1; i <= pages; i++) {
+    if (pages > 7 && Math.abs(i - current) > 2 && i !== 1 && i !== pages) {
+      if (i === current - 3 || i === current + 3) html += '<span>...</span>';
+      continue;
+    }
+    html += `<button class="${i===current?'active':''}" onclick="${loadFn.name}(${i})">${i}</button>`;
+  }
+  html += `<button ${current===pages?'disabled':''} onclick="${loadFn.name}(${current+1})">下一页</button>`;
+  document.getElementById(containerId).innerHTML = html;
+}
+
+// ========== 安全策略 ==========
+
+const securityKeys = ['max_accounts_per_device','login_fail_max','login_lock_minutes','heartbeat_interval','heartbeat_timeout','rate_limit_login','rate_limit_register','invite_reward_days','force_relogin_days','force_relogin_unit','require_server_connection'];
+// checkbox 类型的 key
+const securityCheckboxKeys = ['require_server_connection'];
+// checkbox 类型的 key（不用 parseInt）
+const securitySelectKeys = ['force_relogin_unit'];
+
+// 单位切换时自动调整 max 值
+document.getElementById('sc_force_relogin_unit').addEventListener('change', function() {
+  const inp = document.getElementById('sc_force_relogin_days');
+  inp.max = this.value === 'hour' ? '2160' : '3650';
+});
+
+async function loadSecurityConfig() {
+  const res = await api('/api/admin/security_config');
+  if (!res || res.code !== 0) return;
+  const cfg = res.data;
+  securityKeys.forEach(k => {
+    const el = document.getElementById('sc_' + k);
+    if (!el) return;
+    if (securityCheckboxKeys.includes(k)) {
+      el.checked = cfg[k] === '1' || cfg[k] === 1 || cfg[k] === true;
+    } else if (cfg[k] !== undefined) {
+      el.value = cfg[k];
+    }
+  });
+}
+
+async function saveSecurityConfig() {
+  const body = {};
+  securityKeys.forEach(k => {
+    const el = document.getElementById('sc_' + k);
+    if (!el) return;
+    if (securityCheckboxKeys.includes(k)) {
+      body[k] = el.checked ? 1 : 0;
+    } else if (securitySelectKeys.includes(k)) {
+      body[k] = el.value;
+    } else {
+      body[k] = parseInt(el.value) || 0;
+    }
+  });
+  const res = await api('/api/admin/security_config', { method: 'POST', body: JSON.stringify(body) });
+  if (res && res.code === 0) toast('安全策略已保存', 'success');
+  else toast(res?.detail || '保存失败', 'error');
+}
+
+// 立即触发心跳：强制所有在线客户端立即校验
+async function forceHeartbeatSync() {
+  if (!confirm('确定要立即触发心跳同步吗？\n\n所有在线客户端将在下一次请求时立即进行授权校验。\n\n适用于：修改了用户状态/等级/禁用后，希望客户端立刻生效。')) return;
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = '⏳ 触发中...';
+  try {
+    const res = await api('/api/admin/force_heartbeat', { method: 'POST' });
+    if (res && res.code === 0) {
+      toast('✅ 心跳触发指令已发送，客户端将在下次请求时立即校验', 'success');
+      // 同时刷新各面板数据
+      loadStats();
+      loadUsers(userPage);
+    } else {
+      toast(res?.detail || '触发失败', 'error');
+    }
+  } catch(e) {
+    toast('网络错误：' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ 立即触发心跳';
+  }
+}
+
+// ========== 黑名单 ==========
+
+let blacklistPage = 1;
+let blSearchTimer;
+
+async function loadBlacklist(page = 1) {
+  blacklistPage = page;
+  const keyword = document.getElementById('blacklistSearch').value.trim();
+  const type = document.getElementById('blacklistFilterType').value;
+  const params = new URLSearchParams({ page, page_size: 15 });
+  if (keyword) params.set('keyword', keyword);
+  if (type) params.set('type', type);
+  const res = await api(`/api/admin/blacklist?${params}`);
+  if (!res || res.code !== 0) return;
+  const d = res.data;
+  const typeMap = { ip: ['IP','badge-blue'], device: ['设备','badge-purple'], phone: ['手机号','badge-yellow'] };
+  document.getElementById('blacklistTable').innerHTML = d.items.length === 0
+    ? '<tr><td colspan="6" class="empty">暂无黑名单记录</td></tr>'
+    : d.items.map(b => {
+      const [tText, tCls] = typeMap[b.type] || [b.type, 'badge-gray'];
+      return `<tr>
+        <td><span class="badge ${tCls}">${tText}</span></td>
+        <td style="font-family:'Courier New',monospace;">${esc(b.value)}</td>
+        <td>${esc(b.reason) || '-'}</td>
+        <td>${b.expire_at ? formatDate(b.expire_at) : '<span class="badge badge-red">永久</span>'}</td>
+        <td>${formatDate(b.created_at)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteBlacklist(${b.id})">移除</button></td>
+      </tr>`;
+    }).join('');
+  renderPagination('blacklistPagination', d.total, page, 15, loadBlacklist);
+}
+
+function searchBlacklist() { clearTimeout(blSearchTimer); blSearchTimer = setTimeout(() => loadBlacklist(1), 300); }
+
+function openBlacklistModal() {
+  document.getElementById('bl_type').value = 'ip';
+  document.getElementById('bl_value').value = '';
+  document.getElementById('bl_reason').value = '';
+  document.getElementById('bl_expire').value = '';
+  document.getElementById('blacklistModal').classList.add('show');
+}
+
+async function doAddBlacklist() {
+  const value = document.getElementById('bl_value').value.trim();
+  if (!value) { toast('请输入值', 'error'); return; }
+  const body = {
+    type: document.getElementById('bl_type').value,
+    value,
+    reason: document.getElementById('bl_reason').value.trim() || null,
+    expire_at: document.getElementById('bl_expire').value || null,
+  };
+  const res = await api('/api/admin/blacklist', { method: 'POST', body: JSON.stringify(body) });
+  if (res && res.code === 0) { toast('已添加到黑名单', 'success'); closeModal('blacklistModal'); loadBlacklist(blacklistPage); }
+  else toast(res?.detail || '添加失败', 'error');
+}
+
+async function deleteBlacklist(id) {
+  if (!confirm('确定要移除此黑名单记录吗？')) return;
+  const res = await api(`/api/admin/blacklist/${id}`, { method: 'DELETE' });
+  if (res && res.code === 0) { toast('已移除', 'success'); loadBlacklist(blacklistPage); }
+  else toast(res?.detail || '移除失败', 'error');
+}
+
+// ========== 异常检测 ==========
+
+// ========== 强制下线 / 解锁 / 时间线 ==========
+
+async function forceLogout(userId, username) {
+  if (!confirm(`确定要强制下线用户「${username}」吗？`)) return;
+  const res = await api(`/api/admin/users/${userId}/force_logout`, { method: 'POST' });
+  if (res && res.code === 0) { toast('已强制下线', 'success'); loadUsers(userPage); }
+  else toast(res?.detail || '操作失败', 'error');
+}
+
+async function unlockUser(userId, username) {
+  if (!confirm(`确定要解锁用户「${username}」吗？`)) return;
+  const res = await api(`/api/admin/users/${userId}/unlock`, { method: 'POST' });
+  if (res && res.code === 0) { toast('已解锁', 'success'); loadUsers(userPage); }
+  else toast(res?.detail || '操作失败', 'error');
+}
+
+async function setUserTier(userId, username, currentTier) {
+  const newTier = currentTier === 'premium' ? 'basic' : 'premium';
+  const action = newTier === 'premium' ? '升级为升级版' : '降级为普通版';
+  if (!confirm(`确定要将用户「${username}」${action}吗？`)) return;
+  const res = await api(`/api/admin/users/${userId}/set_tier`, {
+    method: 'POST',
+    body: JSON.stringify({ feature_tier: newTier })
+  });
+  if (res && res.code === 0) { toast(res.msg || action + '成功', 'success'); loadUsers(userPage); }
+  else toast(res?.detail || '操作失败', 'error');
+}
+
+async function viewTimeline(userId) {
+  const res = await api(`/api/admin/users/${userId}/timeline?page_size=50`);
+  if (!res || res.code !== 0) return;
+  const logs = res.data.logs || [];
+  document.getElementById('timelineContent').innerHTML = logs.length === 0
+    ? '<div class="empty">暂无操作记录</div>'
+    : '<div style="border-left:2px solid var(--primary);padding-left:16px;">' + logs.map(l => `
+      <div style="margin-bottom:12px;position:relative;">
+        <div style="position:absolute;left:-22px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--primary);"></div>
+        <div style="font-size:12px;color:var(--text2);">${formatDate(l.created_at)}</div>
+        <div style="font-size:14px;font-weight:600;">${esc(l.action)}</div>
+        <div style="font-size:13px;color:var(--text2);">${esc(l.detail) || ''}</div>
+      </div>
+    `).join('') + '</div>';
+  document.getElementById('timelineModal').classList.add('show');
+}
+
+// ========== 操作频率 ==========
+
+let freqPage = 1, freqSortBy = 'total_ops', freqSortOrder = 'desc';
+let freqSearchTimer;
+let freqCachedData = null; // 缓存全量数据用于前端排序
+
+async function loadFrequency(page = 1) {
+  freqPage = page;
+  const keyword = document.getElementById('freqSearch').value.trim();
+  const filterVal = document.getElementById('freqFilter').value;
+  const params = new URLSearchParams({ page, page_size: 20, sort_by: freqSortBy, sort_order: freqSortOrder });
+  if (keyword) params.set('keyword', keyword);
+  const res = await api(`/api/admin/user/frequency?${params}`);
+  if (!res || res.code !== 0) return;
+  const d = res.data;
+  freqCachedData = d;
+
+  const filterFn = (u) => {
+    if (!filterVal) return true;
+    if (filterVal === 'expired') return u.is_expired === true;
+    if (filterVal === 'disabled') return u.is_active === false;
+    if (filterVal === 'active') return u.is_active === true && u.is_expired !== true;
+    return true;
+  };
+
+  const filtered = (d.users || []).filter(filterFn);
+  document.getElementById('freqTableBody').innerHTML = filtered.length === 0
+    ? '<tr><td colspan="13" class="empty">暂无数据</td></tr>'
+    : filtered.map(u => {
+      const statusHtml = u.deleted
+        ? '<span class="badge badge-gray" title="用户已被删除，仅残留操作日志">已删除</span>'
+        : u.is_active === false
+          ? '<span class="badge badge-gray">禁用</span>'
+          : u.is_expired === true
+            ? '<span class="badge badge-red">已过期</span>'
+            : '<span class="badge badge-green">正常</span>';
+      const highToday = u.today_ops >= 10 ? ' style="background:var(--danger);color:#fff;border-radius:4px;padding:1px 6px;"' : '';
+      const highFail = u.login_fail_count >= 3 ? ' style="color:var(--danger);font-weight:700;"' : '';
+      return `<tr>
+        <td>${u.user_id || '-'}</td>
+        <td>${esc(u.nickname) || '-'}</td>
+        <td>${statusHtml}</td>
+        <td style="font-weight:700;">${u.total_ops}</td>
+        <td${highToday}>${u.today_ops}</td>
+        <td>${u.week_ops}</td>
+        <td>${u.login_count}</td>
+        <td${highFail}>${u.login_fail_count}</td>
+        <td>${u.activation_count}</td>
+        <td>${u.register_count}</td>
+        <td>${u.invite_count}</td>
+        <td>${formatDate(u.last_active)}</td>
+        <td><div class="actions">
+          ${u.user_id ? `<button class="btn btn-outline btn-sm" onclick="viewTimeline(${u.user_id})">时间线</button>` : ''}
+          ${u.user_id ? `<button class="btn btn-sm" style="background:#8b5cf6;color:#fff;" onclick="forceLogout(${u.user_id},'ID:${u.user_id}')">下线</button>` : ''}
+        </div></td>
+      </tr>`;
+    }).join('');
+  renderPagination('freqPagination', d.total, page, 20, loadFrequency);
+}
+
+function searchFrequency() {
+  clearTimeout(freqSearchTimer);
+  freqSearchTimer = setTimeout(() => loadFrequency(1), 300);
+}
+
+async function cleanupOrphanLogs() {
+  if (!confirm('确定清理已删除用户的残留操作日志吗？\n\n这些日志属于已被删除的用户，清理后不可恢复。')) return;
+  const res = await api('/api/admin/cleanup_orphan_logs', { method: 'POST' });
+  if (res && res.code === 0) {
+    toast(res.msg || '清理完成', 'success');
+    loadFrequency(1);
+  } else {
+    toast((res && res.detail) || '清理失败', 'error');
+  }
+}
+
+function sortFrequency(field) {
+  if (freqSortBy === field) {
+    freqSortOrder = freqSortOrder === 'desc' ? 'asc' : 'desc';
+  } else {
+    freqSortBy = field;
+    freqSortOrder = 'desc';
+  }
+  loadFrequency(1);
+}
+
+// ========== 异常检测增强数据渲染 ==========
+
+function renderAnomalyEnhanced(d) {
+  // 过期但仍在使用
+  document.getElementById('anomalyExpired').innerHTML = (d.expired_active_users || []).length === 0
+    ? '<tr><td colspan="4" class="empty">无异常</td></tr>'
+    : d.expired_active_users.map(u => `<tr><td>${u.id}</td><td style="color:var(--danger);">${formatDate(u.expire_at)}</td><td>${formatDate(u.last_heartbeat)}</td><td><button class="btn btn-sm" style="background:#8b5cf6;color:#fff;" onclick="forceLogout(${u.id},'ID:${u.id}')">下线</button></td></tr>`).join('');
+  // 频率异常
+  document.getElementById('anomalyFreq').innerHTML = (d.abnormal_frequency || []).length === 0
+    ? '<tr><td colspan="3" class="empty">无异常</td></tr>'
+    : d.abnormal_frequency.map(a => `<tr><td>${esc(a.operator)}</td><td><span class="badge badge-red">${a.count} 次</span></td><td><button class="btn btn-outline btn-sm" onclick="document.querySelector('[onclick*=frequency]')?.click()">查看频率</button></td></tr>`).join('');
+  // 未知来源
+  document.getElementById('anomalyUnknown').innerHTML = (d.unknown_access_attempts || []).length === 0
+    ? '<tr><td colspan="3" class="empty">无异常</td></tr>'
+    : d.unknown_access_attempts.map(a => `<tr><td><strong>${esc(a.operator)}</strong><br><span style="font-size:11px;color:var(--text2);">IP: ${esc(a.ip)}</span></td><td>${esc(a.action)}</td><td>${formatDate(a.time)}</td></tr>`).join('');
+  // 试用滥用
+  document.getElementById('anomalyTrialAbuse').innerHTML = (d.trial_abuse_suspects || []).length === 0
+    ? '<tr><td colspan="2" class="empty">无异常</td></tr>'
+    : d.trial_abuse_suspects.map(t => `<tr><td style="font-family:'Courier New',monospace;font-size:11px;">${esc(t.machine_id?.substring(0,24))}...</td><td><span class="badge badge-yellow">${t.total_accounts} 个</span></td></tr>`).join('');
+}
+
+async function loadAnomaly() {
+  const res = await api('/api/admin/anomaly');
+  if (!res || res.code !== 0) return;
+  const d = res.data;
+  const totalAnomalies = (d.high_fail_users?.length||0) + (d.locked_users?.length||0) + (d.multi_device_registrations?.length||0) + (d.stale_heartbeat_users?.length||0) + (d.expired_active_users?.length||0) + (d.abnormal_frequency?.length||0) + (d.unknown_access_attempts?.length||0) + (d.trial_abuse_suspects?.length||0);
+  document.getElementById('anomalyStats').innerHTML = `
+    <div class="stat-card" style="cursor:pointer;" onclick="document.getElementById('anomalyHighFail').closest('.card').scrollIntoView({behavior:'smooth'})"><div class="label">高频失败</div><div class="value red">${d.high_fail_users?.length || 0}</div></div>
+    <div class="stat-card" style="cursor:pointer;" onclick="document.getElementById('anomalyLocked').closest('.card').scrollIntoView({behavior:'smooth'})"><div class="label">当前锁定</div><div class="value yellow">${d.locked_users?.length || 0}</div></div>
+    <div class="stat-card" style="cursor:pointer;${(d.expired_active_users?.length||0)>0?'background:#fef2f2;':''}" onclick="document.getElementById('anomalyExpired').closest('.card').scrollIntoView({behavior:'smooth'})"><div class="label" style="color:var(--danger);">过期仍在用</div><div class="value red">${d.expired_active_users?.length || 0}</div></div>
+    <div class="stat-card" style="cursor:pointer;${(d.abnormal_frequency?.length||0)>0?'background:#dbeafe;':''}" onclick="document.getElementById('anomalyFreq').closest('.card').scrollIntoView({behavior:'smooth'})"><div class="label">频率异常</div><div class="value blue">${d.abnormal_frequency?.length || 0}</div></div>
+    <div class="stat-card" style="cursor:pointer;${(d.unknown_access_attempts?.length||0)>0?'background:#f3e8ff;':''}" onclick="document.getElementById('anomalyUnknown').closest('.card').scrollIntoView({behavior:'smooth'})"><div class="label">未知来源</div><div class="value purple">${d.unknown_access_attempts?.length || 0}</div></div>
+    <div class="stat-card" style="cursor:pointer;${(d.trial_abuse_suspects?.length||0)>0?'background:#fef9c3;':''}" onclick="document.getElementById('anomalyTrialAbuse').closest('.card').scrollIntoView({behavior:'smooth'})"><div class="label">试用滥用</div><div class="value yellow">${d.trial_abuse_suspects?.length || 0}</div></div>
+    <div class="stat-card" style="cursor:pointer;" onclick="document.getElementById('anomalyMultiDevice').closest('.card').scrollIntoView({behavior:'smooth'})"><div class="label">多账号设备</div><div class="value blue">${d.multi_device_registrations?.length || 0}</div></div>
+    <div class="stat-card"><div class="label">心跳超时</div><div class="value purple">${d.stale_heartbeat_users?.length || 0}</div></div>
+  `;
+  document.getElementById('anomalyHighFail').innerHTML = (d.high_fail_users || []).length === 0
+    ? '<tr><td colspan="3" class="empty">无异常</td></tr>'
+    : d.high_fail_users.map(u => `<tr><td>${u.id}</td><td><span class="badge badge-red">${u.fail_count}</span></td><td><div class="actions"><button class="btn btn-sm" style="background:#06b6d4;color:#fff;" onclick="unlockUser(${u.id},'ID:${u.id}')">解锁</button><button class="btn btn-sm" style="background:#8b5cf6;color:#fff;" onclick="forceLogout(${u.id},'ID:${u.id}')">下线</button></div></td></tr>`).join('');
+  document.getElementById('anomalyLocked').innerHTML = (d.locked_users || []).length === 0
+    ? '<tr><td colspan="3" class="empty">无锁定用户</td></tr>'
+    : d.locked_users.map(u => `<tr><td>${u.id}</td><td>${formatDate(u.locked_until)}</td><td><button class="btn btn-sm" style="background:#06b6d4;color:#fff;" onclick="unlockUser(${u.id},'ID:${u.id}')">解锁</button></td></tr>`).join('');
+  document.getElementById('anomalyMultiDevice').innerHTML = (d.multi_device_registrations || []).length === 0
+    ? '<tr><td colspan="2" class="empty">无异常</td></tr>'
+    : d.multi_device_registrations.map(m => `<tr><td style="font-family:'Courier New',monospace;font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;" title="${esc(m.machine_id)}">${esc(m.machine_id?.substring(0,20))}...</td><td><span class="badge badge-yellow">${m.count} 个</span></td></tr>`).join('');
+  document.getElementById('anomalyStale').innerHTML = (d.stale_heartbeat_users || []).length === 0
+    ? '<tr><td colspan="3" class="empty">无异常</td></tr>'
+    : d.stale_heartbeat_users.map(u => `<tr><td>${u.id}</td><td>${formatDate(u.last_heartbeat)}</td><td><button class="btn btn-sm" style="background:#8b5cf6;color:#fff;" onclick="forceLogout(${u.id},'ID:${u.id}')">下线</button></td></tr>`).join('');
+  // 渲染新增的卡片
+  renderAnomalyEnhanced(d);
+}
+
+// ========== 数据清空 ==========
+
+async function clearLogs() {
+  if (!confirm('确定要清空所有操作日志吗？此操作不可恢复！')) return;
+  const res = await api('/api/admin/logs/clear', { method: 'POST' });
+  if (res && res.code === 0) { toast(res.msg, 'success'); loadLogs(1); }
+  else toast(res?.detail || '清空失败', 'error');
+}
+
+async function clearActivations() {
+  if (!confirm('确定要清空所有激活记录吗？此操作不可恢复！')) return;
+  const res = await api('/api/admin/activations/clear', { method: 'POST' });
+  if (res && res.code === 0) { toast(res.msg, 'success'); loadActivations(1); }
+  else toast(res?.detail || '清空失败', 'error');
+}
+
+async function clearBlacklist() {
+  if (!confirm('确定要清空所有黑名单记录吗？')) return;
+  const res = await api('/api/admin/blacklist/clear', { method: 'POST' });
+  if (res && res.code === 0) { toast(res.msg, 'success'); loadBlacklist(blacklistPage); }
+  else toast(res?.detail || '清空失败', 'error');
+}
+
+async function clearUnusedCodes() {
+  if (!confirm('确定要清空所有未使用的激活码吗？此操作不可恢复！')) return;
+  const res = await api('/api/admin/codes/clear_unused', { method: 'POST' });
+  if (res && res.code === 0) { toast(res.msg, 'success'); loadCodes(1); loadStats(); }
+  else toast(res?.detail || '清空失败', 'error');
+}
+
+// ========== 初始化 ==========
+
+// ========== 密码重置审批 ==========
+
+let resetCurrentPage = 1;
+
+async function loadResetRequests(page = 1) {
+  resetCurrentPage = page;
+  const keyword = (document.getElementById('resetSearch')?.value || '').trim();
+  const status = document.getElementById('resetFilter')?.value || '';
+  const params = new URLSearchParams({ page, page_size: 20 });
+  if (keyword) params.set('keyword', keyword);
+  if (status) params.set('status', status);
+  const res = await api('/api/admin/password_reset_requests?' + params);
+  if (!res || res.code !== 0) return;
+  const { items, total } = res.data;
+  const statusMap = {
+    pending: '<span class="badge badge-yellow">待审批</span>',
+    approved: '<span class="badge badge-green">已通过</span>',
+    rejected: '<span class="badge badge-red">已拒绝</span>',
+    used: '<span class="badge badge-gray">已使用</span>',
+  };
+  document.getElementById('resetTableBody').innerHTML = items.length === 0
+    ? '<tr><td colspan="7" class="empty">暂无申请</td></tr>'
+    : items.map(r => `<tr>
+      <td>${r.id}</td>
+      <td style="font-family:monospace;font-size:12px;">${esc(r.activation_code)}</td>
+      <td>${statusMap[r.status] || r.status}</td>
+      <td>${formatDate(r.created_at)}</td>
+      <td>${formatDate(r.reviewed_at)}</td>
+      <td>${esc(r.admin_remark || '-')}</td>
+      <td>${r.status === 'pending'
+        ? `<button class="btn btn-success btn-sm" onclick="reviewResetRequest(${r.id},'approve')">通过</button> <button class="btn btn-danger btn-sm" onclick="reviewResetRequest(${r.id},'reject')">拒绝</button>`
+        : '-'}</td>
+    </tr>`).join('');
+  renderPagination('resetPagination', total, page, 20, loadResetRequests);
+}
+
+async function reviewResetRequest(id, action) {
+  const remark = prompt(action === 'approve' ? '审批备注（可选）：' : '拒绝原因（可选）：');
+  const res = await api('/api/admin/password_reset_requests/' + id + '/review', {
+    method: 'POST',
+    body: JSON.stringify({ action, remark: remark || '' }),
+  });
+  if (res && res.code === 0) { toast(res.msg, 'success'); loadResetRequests(resetCurrentPage); }
+  else toast(res?.detail || '操作失败', 'error');
+}
+
+// ========== 账号型激活码 + 超限申请 ==========
+
+function openAccountCodeModal() {
+  document.getElementById('acc_count').value = '1';
+  document.getElementById('acc_machine_id').value = '';
+  document.getElementById('acc_remark').value = '';
+  document.getElementById('accResult').style.display = 'none';
+  document.getElementById('accountCodeModal').classList.add('show');
+}
+
+async function doGenerateAccountCodes() {
+  const count = parseInt(document.getElementById('acc_count').value);
+  const machine_id = document.getElementById('acc_machine_id').value.trim();
+  const remark = document.getElementById('acc_remark').value.trim();
+  const feature_tier = document.getElementById('acc_feature_tier').value;
+  try {
+    const res = await api('/api/admin/account_codes/generate', {
+      method: 'POST',
+      body: JSON.stringify({ count, machine_id, remark, feature_tier }),
+    });
+    if (res && res.code === 0) {
+      document.getElementById('accResult').style.display = 'block';
+      const items = res.data.items || [];
+      document.getElementById('accResultList').innerHTML = items.map((item, idx) => {
+        const srcLabel = item.source === 'admin' ? '🔧 管理员' : '📱 客户端';
+        const srcColor = item.source === 'admin' ? '#f59e0b' : '#3b82f6';
+        return `<div style="display:inline-flex;align-items:center;gap:4px;margin:3px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 10px;flex-wrap:wrap;">` +
+          `<span style="background:${srcColor};color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;white-space:nowrap;">${srcLabel}</span>` +
+          `<span class="copy-btn" data-copy="${item.code}" style="background:var(--primary);color:#fff;padding:4px 10px;border-radius:4px;font-family:monospace;font-size:13px;cursor:pointer;user-select:none;" title="点击复制账号">${item.code}</span>` +
+          `<span class="copy-btn" data-copy="${item.password}" style="background:var(--success,#22c55e);color:#fff;padding:4px 10px;border-radius:4px;font-family:monospace;font-size:13px;cursor:pointer;user-select:none;" title="点击复制密码">密码:${item.password}</span>` +
+          `<button onclick="copyAccountCode('${item.code}\\n${item.password}')" style="padding:2px 6px;background:#8b5cf6;color:#fff;border:none;border-radius:4px;font-size:11px;cursor:pointer;margin-left:2px;" title="一键复制账号和密码">📋 全部</button>` +
+          `</div>`;
+      }).join('');
+      // 绑定一键复制
+      document.querySelectorAll('#accResultList .copy-btn').forEach(el => {
+        el.addEventListener('click', function() {
+          const text = this.dataset.copy;
+          navigator.clipboard.writeText(text).then(() => {
+            const old = this.innerText;
+            this.innerText = '✅ 已复制';
+            setTimeout(() => this.innerText = old, 1200);
+          });
+        });
+      });
+      toast(`已生成 ${items.length} 个账号（含随机密码）`, 'success');
+      loadCodes(1);
+    } else {
+      toast(res?.detail || '生成失败', 'error');
+    }
+  } catch (e) { toast('请求失败', 'error'); }
+}
+
+// --- 超限申请 ---
+
+let accreqCurrentPage = 1;
+
+async function loadAccRequests(page = 1) {
+  accreqCurrentPage = page;
+  const status = document.getElementById('accreqFilter')?.value || '';
+  const res = await api(`/api/admin/account_code_requests?page=${page}&status=${status}`);
+  if (!res || res.code !== 0) return;
+  const { items, total } = res.data;
+  const tbody = document.getElementById('accreqTableBody');
+  if (!items.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text2);">暂无数据</td></tr>'; return; }
+  const statusMap = { pending: '⏳ 待审批', approved: '✅ 已通过', rejected: '❌ 已拒绝' };
+  tbody.innerHTML = items.map(r => `<tr>
+    <td>${r.id}</td>
+    <td style="font-size:12px;max-width:120px;overflow:hidden;text-overflow:ellipsis;" title="${esc(r.machine_id)}">${esc(r.machine_id.substring(0, 16))}...</td>
+    <td>${r.current_count}/${r.max_limit}</td>
+    <td>${statusMap[r.status] || r.status}</td>
+    <td style="max-width:150px;">${esc(r.reason || '-')}</td>
+    <td style="max-width:150px;">${esc(r.admin_remark || '-')}</td>
+    <td style="font-size:12px;">${formatDate(r.created_at)}</td>
+    <td>${r.status === 'pending'
+      ? `<button class="btn btn-success btn-sm" onclick="reviewAccRequest(${r.id},'approve')">通过</button> <button class="btn btn-danger btn-sm" onclick="reviewAccRequest(${r.id},'reject')">拒绝</button>`
+      : '-'}</td>
+  </tr>`).join('');
+  renderPagination('accreqPagination', total, page, 20, loadAccRequests);
+}
+
+async function reviewAccRequest(id, action) {
+  const extra = action === 'approve' ? prompt('额外给几个名额？（默认1）') : '';
+  const remark = prompt(action === 'approve' ? '审批备注（选填）' : '拒绝理由（选填）') || '';
+  const extraAccounts = extra ? parseInt(extra) || 1 : 1;
+  try {
+    const res = await api(`/api/admin/account_code_requests/${id}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ action, extra_accounts: extraAccounts, remark }),
+    });
+    if (res && res.code === 0) { toast(res.msg, 'success'); loadAccRequests(accreqCurrentPage); }
+    else toast(res?.detail || '操作失败', 'error');
+  } catch (e) { toast('请求失败', 'error'); }
+}
+
+if (token) {
+  api('/api/admin/stats').then(res => {
+    if (res && res.code === 0) {
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('appPage').style.display = 'block';
+      loadStats();
+    } else {
+      token = '';
+      localStorage.removeItem('admin_token');
+    }
+  });
+}
+
+// ========== 通知配置 ==========
+
+async function loadNotifyConfig() {
+  const res = await api('/api/admin/notify/config');
+  if (!res || res.code !== 0) return;
+  const d = res.data;
+  document.getElementById('notifyEnabled').checked = d.enabled;
+  document.getElementById('notifyChannel').value = d.channel || 'wecom';
+  document.getElementById('notifyWebhookUrl').value = d.webhook_url || '';
+  // 渲染事件开关列表
+  const el = document.getElementById('notifyEventList');
+  el.innerHTML = d.events.map(e =>
+    `<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:4px 0;">
+      <input type="checkbox" class="notify-event-cb" data-key="${e.key}" ${e.enabled?'checked':''}>
+      ${esc(e.desc)}
+    </label>`
+  ).join('');
+}
+
+function notifyEnabledChanged() {
+  const cb = document.getElementById('notifyEnabled');
+  document.querySelectorAll('.notify-event-cb').forEach(c => c.disabled = !cb.checked);
+}
+
+async function saveNotifyConfig() {
+  const events = {};
+  document.querySelectorAll('.notify-event-cb').forEach(c => {
+    events[c.dataset.key] = c.checked;
+  });
+  const res = await api('/api/admin/notify/config', {
+    method: 'POST',
+    body: JSON.stringify({
+      enabled: document.getElementById('notifyEnabled').checked,
+      channel: document.getElementById('notifyChannel').value,
+      webhook_url: document.getElementById('notifyWebhookUrl').value,
+      events: events,
+    })
+  });
+  if (res && res.code === 0) toast('通知配置已保存', 'success');
+  else toast(res?.detail || '保存失败', 'error');
+}
+
+async function testNotify() {
+  const url = document.getElementById('notifyWebhookUrl').value.trim();
+  const channel = document.getElementById('notifyChannel').value;
+  toast('正在发送测试通知...', 'info');
+  const res = await api('/api/admin/notify/test', {
+    method: 'POST',
+    body: JSON.stringify({ webhook_url: url, channel: channel })
+  });
+  if (res && res.code === 0) toast(res.msg, 'success');
+  else toast(res?.msg || res?.detail || '发送失败', 'error');
+}
+</script>
+<div style="text-align:center;padding:20px 0;font-size:14px;color:#666;border-top:1px solid #eee;margin-top:30px;"><a href="https://beian.miit.gov.cn/" target="_blank" style="color:#666;text-decoration:none;">YOUR-ICP-FILING-NO</a> | <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=YOUR-PUBLIC-SECURITY-RECORD" target="_blank" style="color:#666;text-decoration:none;">公网安备YOUR-PUBLIC-SECURITY-RECORD号</a></div>
+</body>
+</html>

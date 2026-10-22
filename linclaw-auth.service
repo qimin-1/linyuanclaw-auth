@@ -1,0 +1,31 @@
+[Unit]
+Description=Lin渊Claw Auth Service
+After=network.target
+
+[Service]
+Type=simple
+User=linclaw
+Group=linclaw
+WorkingDirectory=/opt/linclaw-auth
+EnvironmentFile=/opt/linclaw-auth/.env
+ExecStart=/opt/linclaw-auth/venv/bin/gunicorn main:app \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --workers 2 \
+    --bind 127.0.0.1:9528 \
+    --timeout 120 \
+    --access-logfile /opt/linclaw-auth/logs/access.log \
+    --error-logfile /opt/linclaw-auth/logs/error.log
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=5
+StandardOutput=append:/opt/linclaw-auth/logs/stdout.log
+StandardError=append:/opt/linclaw-auth/logs/stderr.log
+
+# 安全加固
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/linclaw-auth/data /opt/linclaw-auth/logs
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
