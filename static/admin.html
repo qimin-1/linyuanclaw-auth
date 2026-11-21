@@ -1022,10 +1022,18 @@ function daysLeft(expireAt) {
 
 function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
 
+// 安全地把任意值嵌入内联事件处理器（onclick 等）。
+// 顺序很重要：先生成 JS 字符串字面量（处理引号/反斜杠/控制字符），再做 HTML 属性转义。
+// 只做 HTML 转义是无效的 —— onclick 属性会先被 HTML 解析器解码，&#39; 会变回裸单引号再交给 JS。
+function jsArg(v) {
+  const lit = JSON.stringify(v == null ? '' : String(v));
+  return lit.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+}
+
 function codeActions(c) {
-  let h = '<button class="btn btn-outline btn-sm" onclick="copyCode(\'' + esc(c.code) + '\')">复制</button>';
-  if (c.status === 'unused') h = '<button class="btn btn-warning btn-sm" onclick="disableCode(' + c.id + ',\'' + esc(c.code) + '\')">作废</button>' + h;
-  if (c.status !== 'used') h = '<button class="btn btn-danger btn-sm" onclick="deleteCode(' + c.id + ',\'' + esc(c.code) + '\')">删除</button>' + h;
+  let h = '<button class="btn btn-outline btn-sm" onclick="copyCode(' + jsArg(c.code) + ')">复制</button>';
+  if (c.status === 'unused') h = '<button class="btn btn-warning btn-sm" onclick="disableCode(' + c.id + ',' + jsArg(c.code) + ')">作废</button>' + h;
+  if (c.status !== 'used') h = '<button class="btn btn-danger btn-sm" onclick="deleteCode(' + c.id + ',' + jsArg(c.code) + ')">删除</button>' + h;
   return h;
 }
 
@@ -1143,7 +1151,7 @@ async function loadCodes(page = 1) {
           : '<span style="color:#9ca3af;">-</span>';
         // 一键复制按钮（账号型激活码始终显示）
         const copyBtn = c.code_type === 'account'
-          ? `<button class="btn btn-sm" onclick="copyAccountCode('${esc(c.code)}')" title="复制账号" style="padding:2px 8px;font-size:12px;margin-left:4px;cursor:pointer;background:#6366f1;color:#fff;border:none;border-radius:4px;">📋 复制</button>`
+          ? `<button class="btn btn-sm" onclick="copyAccountCode(${jsArg(c.code)})" title="复制账号" style="padding:2px 8px;font-size:12px;margin-left:4px;cursor:pointer;background:#6366f1;color:#fff;border:none;border-radius:4px;">📋 复制</button>`
           : '';
         // 账号型激活码的真实状态：根据用户是否登录过判断
         // 管理员生成的账号型码：用户未登录过=未使用，已登录过=已使用
@@ -1230,7 +1238,7 @@ async function doGenerateCodes() {
   if (res && res.code === 0) {
     lastGeneratedCodes = res.data.codes;
     document.getElementById('genResultTitle').textContent = `已生成 ${count} 个激活码（批次: ${res.data.batch_no}，${days}天）`;
-    document.getElementById('genResultList').innerHTML = res.data.codes.map(c => `<div class="code-item" onclick="copyCode('${c}')" title="点击复制">${c}</div>`).join('');
+    document.getElementById('genResultList').innerHTML = res.data.codes.map(c => `<div class="code-item" onclick="copyCode(${jsArg(c)})" title="点击复制">${esc(c)}</div>`).join('');
     document.getElementById('genResult').style.display = 'block';
     toast(`成功生成 ${count} 个激活码`, 'success');
     loadCodes(1);
@@ -1407,11 +1415,14 @@ async function loadUsers(page = 1) {
         ? '<span style="color:#22c55e;font-weight:600;">● 在线</span>'
         : '<span style="color:#6b7280;">○ 离线</span>';
       const dl = daysLeft(u.expire_at);
-      const displayName = esc(u.phone || u.username || '-');
-      const safeNickname = esc(u.nickname || '-');
-      const safeRemark = esc(u.remark || '');
+      // 原始值（未转义）用于 JS 参数，转义值用于 HTML 文本节点，两者不能混用
+      const rawName = u.phone || u.username || '-';
+      const rawNickname = u.nickname || '-';
+      const rawRemark = u.remark || '';
+      const displayName = esc(rawName);
+      const safeNickname = esc(rawNickname);
       const inviteCode = u.invite_code
-        ? `<span style="font-family:monospace;font-size:12px;color:var(--primary);cursor:pointer;" title="点击复制" onclick="navigator.clipboard.writeText('${esc(u.invite_code)}').then(()=>toast('已复制邀请码','success'))">${esc(u.invite_code)}</span>`
+        ? `<span style="font-family:monospace;font-size:12px;color:var(--primary);cursor:pointer;" title="点击复制" onclick="navigator.clipboard.writeText(${jsArg(u.invite_code)}).then(()=>toast('已复制邀请码','success'))">${esc(u.invite_code)}</span>`
         : '<span style="color:var(--text-muted);">-</span>';
       return `<tr>
         <td>${u.id}</td>
@@ -1424,15 +1435,15 @@ async function loadUsers(page = 1) {
         <td><span class="badge ${dl.cls}">${dl.text}</span></td>
         <td class="hide-mobile">${formatDate(u.last_login_at)}</td>
         <td><div class="actions">
-          <button class="btn btn-outline btn-sm" onclick="openEditUser(${u.id},'${displayName}','${safeNickname}','${safeRemark}',${u.is_active})">编辑</button>
-          <button class="btn btn-success btn-sm" onclick="openRenewModal(${u.id},'${displayName}')">续期</button>
-          <button class="btn btn-warning btn-sm" onclick="openResetPwd(${u.id},'${displayName}')">重置密码</button>
-          <button class="btn btn-sm" style="background:#8b5cf6;color:#fff;" onclick="forceLogout(${u.id},'${displayName}')">强制下线</button>
-          <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;" onclick="viewDevices(${u.id},'${displayName}')">设备</button>
-          ${u.login_fail_count > 0 ? `<button class="btn btn-sm" style="background:#06b6d4;color:#fff;" onclick="unlockUser(${u.id},'${displayName}')">解锁</button>` : ''}
-          <button class="btn btn-sm" style="background:${u.feature_tier === 'premium' ? '#374151' : '#f59e0b'};color:#fff;" onclick="setUserTier(${u.id},'${displayName}','${u.feature_tier || 'basic'}')" title="${u.feature_tier === 'premium' ? '降级为普通版' : '升级为升级版'}">${u.feature_tier === 'premium' ? '⬇降级' : '⬆升级'}</button>
+          <button class="btn btn-outline btn-sm" onclick="openEditUser(${u.id},${jsArg(rawName)},${jsArg(rawNickname)},${jsArg(rawRemark)},${u.is_active})">编辑</button>
+          <button class="btn btn-success btn-sm" onclick="openRenewModal(${u.id},${jsArg(rawName)})">续期</button>
+          <button class="btn btn-warning btn-sm" onclick="openResetPwd(${u.id},${jsArg(rawName)})">重置密码</button>
+          <button class="btn btn-sm" style="background:#8b5cf6;color:#fff;" onclick="forceLogout(${u.id},${jsArg(rawName)})">强制下线</button>
+          <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;" onclick="viewDevices(${u.id},${jsArg(rawName)})">设备</button>
+          ${u.login_fail_count > 0 ? `<button class="btn btn-sm" style="background:#06b6d4;color:#fff;" onclick="unlockUser(${u.id},${jsArg(rawName)})">解锁</button>` : ''}
+          <button class="btn btn-sm" style="background:${u.feature_tier === 'premium' ? '#374151' : '#f59e0b'};color:#fff;" onclick="setUserTier(${u.id},${jsArg(rawName)},${jsArg(u.feature_tier || 'basic')})" title="${u.feature_tier === 'premium' ? '降级为普通版' : '升级为升级版'}">${u.feature_tier === 'premium' ? '⬇降级' : '⬆升级'}</button>
           <button class="btn btn-outline btn-sm" onclick="viewTimeline(${u.id})">时间线</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id},'${displayName}')">删除</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id},${jsArg(rawName)})">删除</button>
         </div></td>
       </tr>`;
     }).join('');
@@ -1543,7 +1554,7 @@ async function loadDevicesData(userId) {
           ? dev.machine_id.substring(0, 16) + (dev.machine_id.length > 16 ? '...' : '')
           : '-';
         const delBtn = !dev.is_current
-          ? `<button class="btn btn-outline btn-sm" style="color:#ef4444;border-color:#fecaca;padding:2px 8px;font-size:12px;" onclick="deleteDevice(${dev.id},'${esc(dev.machine_id)}')">删除</button>`
+          ? `<button class="btn btn-outline btn-sm" style="color:#ef4444;border-color:#fecaca;padding:2px 8px;font-size:12px;" onclick="deleteDevice(${dev.id},${jsArg(dev.machine_id)})">删除</button>`
           : '<span style="color:#9ca3af;font-size:12px;" title="当前活跃设备不可删">—</span>';
         return `<tr>
           <td title="${esc(dev.machine_id)}" style="font-family:monospace;font-size:12px;max-width:180px;overflow:hidden;text-overflow:nowrap;white-space:nowrap;">${esc(shortId)}</td>
@@ -1771,8 +1782,8 @@ async function loadAnnouncements() {
         <td>${a.priority}</td>
         <td class="hide-mobile">${formatDate(a.created_at)}</td>
         <td><div class="actions">
-          <button class="btn btn-outline btn-sm" onclick="editAnnounce(${a.id},'${esc(a.title)}','${esc(a.type)}',${a.is_active},${a.priority})">编辑</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteAnnounce(${a.id},'${esc(a.title)}')">删除</button>
+          <button class="btn btn-outline btn-sm" onclick="editAnnounce(${a.id},${jsArg(a.title)},${jsArg(a.type)},${a.is_active},${a.priority})">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteAnnounce(${a.id},${jsArg(a.title)})">删除</button>
         </div></td>
       </tr>`;
     }).join('');
@@ -1847,7 +1858,7 @@ async function loadVersions() {
         <td class="hide-mobile">${formatDate(v.created_at)}</td>
         <td><div class="actions">
           <button class="btn btn-outline btn-sm" onclick="editVersion(${v.id})">编辑</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteVersion(${v.id},'v${esc(v.version)}')">删除</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteVersion(${v.id},${jsArg('v' + (v.version || ''))})">删除</button>
         </div></td>
       </tr>`).join('');
 }
@@ -1947,7 +1958,7 @@ async function loadPlans() {
         <td>${p.sort_order}</td>
         <td><div class="actions">
           <button class="btn btn-outline btn-sm" onclick="editPlan(${p.id})">编辑</button>
-          <button class="btn btn-danger btn-sm" onclick="deletePlan(${p.id},'${esc(p.name)}')">删除</button>
+          <button class="btn btn-danger btn-sm" onclick="deletePlan(${p.id},${jsArg(p.name)})">删除</button>
         </div></td>
       </tr>`).join('');
 }
@@ -2552,7 +2563,7 @@ async function doGenerateAccountCodes() {
           `<span style="background:${srcColor};color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;white-space:nowrap;">${srcLabel}</span>` +
           `<span class="copy-btn" data-copy="${item.code}" style="background:var(--primary);color:#fff;padding:4px 10px;border-radius:4px;font-family:monospace;font-size:13px;cursor:pointer;user-select:none;" title="点击复制账号">${item.code}</span>` +
           `<span class="copy-btn" data-copy="${item.password}" style="background:var(--success,#22c55e);color:#fff;padding:4px 10px;border-radius:4px;font-family:monospace;font-size:13px;cursor:pointer;user-select:none;" title="点击复制密码">密码:${item.password}</span>` +
-          `<button onclick="copyAccountCode('${item.code}\\n${item.password}')" style="padding:2px 6px;background:#8b5cf6;color:#fff;border:none;border-radius:4px;font-size:11px;cursor:pointer;margin-left:2px;" title="一键复制账号和密码">📋 全部</button>` +
+          `<button onclick="copyAccountCode(${jsArg((item.code || '') + '\n' + (item.password || ''))})" style="padding:2px 6px;background:#8b5cf6;color:#fff;border:none;border-radius:4px;font-size:11px;cursor:pointer;margin-left:2px;" title="一键复制账号和密码">📋 全部</button>` +
           `</div>`;
       }).join('');
       // 绑定一键复制
@@ -2683,6 +2694,9 @@ async function testNotify() {
   else toast(res?.msg || res?.detail || '发送失败', 'error');
 }
 </script>
-<div style="text-align:center;padding:20px 0;font-size:14px;color:#666;border-top:1px solid #eee;margin-top:30px;"><a href="https://beian.miit.gov.cn/" target="_blank" style="color:#666;text-decoration:none;">YOUR-ICP-FILING-NO</a> | <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=YOUR-PUBLIC-SECURITY-RECORD" target="_blank" style="color:#666;text-decoration:none;">公网安备YOUR-PUBLIC-SECURITY-RECORD号</a></div>
+<div style="text-align:center;padding:20px 0;font-size:14px;color:#666;border-top:1px solid #eee;margin-top:30px;"><!-- 备案信息：如在中国大陆公网部署，请在此处填写你自己主体的备案号后取消注释：
+<a href="https://beian.miit.gov.cn/" target="_blank" style="color:#666;text-decoration:none;">YOUR-ICP-备案号</a> |
+<a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=YOUR-RECORD-CODE" target="_blank" style="color:#666;text-decoration:none;">YOUR-公网安备号</a>
+--></div>
 </body>
 </html>

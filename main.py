@@ -60,14 +60,17 @@ async def _startup():
         print(w)
 
 # 跨域 — 从配置读取允许的源
-_cors_origins = [o.strip() for o in CORS_ORIGINS.split(",") if o.strip()] if CORS_ORIGINS else ["*"]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# 留空时不注册 CORS 中间件：管理后台与接口同源，正常情况下根本不需要跨域。
+# 只有当接口要被别的域名调用时才填 CORS_ORIGINS，且不要使用 *（配合携带凭证会放宽攻击面）。
+_cors_origins = [o.strip() for o in CORS_ORIGINS.split(",") if o.strip()] if CORS_ORIGINS else []
+if _cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 
 from starlette.responses import Response as _StarletteResponse
@@ -251,6 +254,12 @@ def _ensure_admin():
     try:
         existing = db.query(SystemConfig).filter_by(config_key="admin_password_hash").first()
         if not existing:
+            # 兜底：绝不允许用空密码初始化管理员（否则等于后台无鉴权）
+            if not ADMIN_PASSWORD:
+                raise RuntimeError(
+                    "[致命错误] 拒绝以空密码初始化管理员账号。"
+                    "请设置 ADMIN_PASSWORD 环境变量，或确保 data/ 目录可写。"
+                )
             admin_hash = hash_password(ADMIN_PASSWORD)
             db.add(SystemConfig(config_key="admin_password_hash", config_value=admin_hash))
             db.commit()
@@ -677,10 +686,14 @@ def register(req: RegisterRequest, request: Request, db=Depends(get_db)):
     if activation.status == "used":
         raise HTTPException(status_code=400, detail="该激活码已被注册，请直接登录")
 
+    # 昵称校验：去控制字符、限长。引号等字符不在此处改写（渲染层已做上下文转义），
+    # 但超长与控制字符会污染后台展示和日志，必须挡在入口。
+    _nickname = re.sub(r"[\x00-\x1f\x7f]", "", (req.nickname or "")).strip()[:32]
+
     new_user = User(
         username=code,
         password_hash=hash_password(password),
-        nickname=req.nickname or ("用户" + code[-6:]),
+        nickname=_nickname or ("用户" + code[-6:]),
         register_machine_id=machine_id,
         invite_code=_generate_invite_code(),
         feature_tier=activation.feature_tier or "basic",
@@ -1940,15 +1953,18 @@ def admin_update_user(user_id: int, req: UpdateUserRequest, request: Request, db
         raise HTTPException(status_code=404, detail="用户不存在")
 
     changes = []
+    # 统一清洗：去控制字符 + 限长（防止污染后台展示、日志注入与通知内容）
     if req.nickname is not None:
-        user.nickname = req.nickname
-        changes.append(f"昵称->{req.nickname}")
+        _nick = re.sub(r"[\x00-\x1f\x7f]", "", req.nickname or "").strip()[:32]
+        user.nickname = _nick
+        changes.append(f"昵称->{_nick}")
     if req.is_active is not None:
         user.is_active = req.is_active
         changes.append(f"启用->{req.is_active}")
     if req.remark is not None:
-        user.remark = req.remark
-        changes.append(f"备注->{req.remark}")
+        _remark = re.sub(r"[\x00-\x1f\x7f]", "", req.remark or "").strip()[:200]
+        user.remark = _remark
+        changes.append(f"备注->{_remark}")
 
     user.updated_at = datetime.now()
     db.commit()

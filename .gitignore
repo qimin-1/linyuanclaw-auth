@@ -8,3 +8,10 @@ logs/*.log
 backups/
 venv/
 static/pwa/icon_source.png
+
+# 运行时数据目录：含数据库、自动生成的管理员初始密码、JWT 随机密钥
+data/
+
+# 内部文档：含服务器信息与开发记录，禁止随项目分发
+CHANGELOG_DEV.md
+DEPLOY_STATUS.md

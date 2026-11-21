@@ -2,7 +2,7 @@
 
 > Lin渊Claw 智能助手的账号与授权后端 —— FastAPI + SQLite + 自带管理后台
 
-配套客户端：[linyuanclaw](https://github.com/linyuan-ai1/linyuanclaw)
+配套客户端：[linyuanclaw](https://gitee.com/linyuan-ai1/linyuanclaw)
 
 ---
 
@@ -134,7 +134,10 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ### 5. 进后台
 
-浏览器打开 `https://你的域名/admin`，用 `.env` 里的管理员账号登录。
+浏览器打开 `https://你的域名/admin` 登录。
+
+- 用户名默认 `admin`（可用 `ADMIN_USERNAME` 改）
+- 密码：设了 `ADMIN_PASSWORD` 环境变量就用它；没设则由服务首次启动时自动生成 16 位随机密码，写入 `data/initial_admin_password.txt`（权限 600），**首次登录后请立即修改密码并删除该文件**
 
 ---
 
@@ -142,12 +145,12 @@ sudo nginx -t && sudo systemctl reload nginx
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `JWT_SECRET` | 内置占位值 | **必须改**。JWT 签名密钥 |
+| `JWT_SECRET` | 自动生成本机随机密钥（`data/.jwt_secret`，权限 600） | JWT 签名密钥。多实例部署时**必须显式设为同一个值**，否则各实例签发的 Token 互不认可 |
 | `ADMIN_USERNAME` | `admin` | 管理员用户名 |
-| `ADMIN_PASSWORD` | 空（自动生成并打印到日志） | 管理员密码 |
+| `ADMIN_PASSWORD` | 空（自动生成 16 位随机密码并写入 `data/initial_admin_password.txt`，权限 600） | 管理员密码。首次登录后请立即修改并删除该文件 |
 | `AUTH_HOST` | `0.0.0.0` | 监听地址，反代后面建议 `127.0.0.1` |
 | `AUTH_PORT` | `9528` | 监听端口 |
-| `CORS_ORIGINS` | 空（= `*`） | 允许的来源，逗号分隔 |
+| `CORS_ORIGINS` | 空（不放行任何跨域来源） | 允许的来源，逗号分隔。管理后台与接口同源，通常无需配置；**不要填 `*`** |
 | `HMAC_SECRET` | 空（= 关闭签名） | 响应签名密钥 |
 | `HMAC_SIGN_ENABLED` | `1` | 设为 `0` 关闭签名 |
 | `SMS_PROVIDER` | 空 | `aliyun` / `tencent`，空则注册不走短信 |
