@@ -2,7 +2,7 @@
 
 > Lin渊Claw 智能助手的账号与授权后端 —— FastAPI + SQLite + 自带管理后台
 
-配套客户端：[linyuanclaw](https://gitee.com/linyuan-ai1/linyuanclaw)
+配套客户端：[linyuanclaw](https://github.com/qimin-1/linyuanclaw)
 
 ---
 
