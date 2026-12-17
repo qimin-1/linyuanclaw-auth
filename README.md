@@ -1,6 +1,6 @@
 # Lin渊Claw 授权服务
 
-[参与开发](CONTRIBUTING.md) · [架构](ARCHITECTURE.md) · [安全](SECURITY.md)
+[English](README.en.md) · [参与开发](CONTRIBUTING.md) · [架构](ARCHITECTURE.md) · [安全](SECURITY.md)
 
 > Lin渊Claw 智能助手的账号与授权后端 —— FastAPI + SQLite + 自带管理后台
 
